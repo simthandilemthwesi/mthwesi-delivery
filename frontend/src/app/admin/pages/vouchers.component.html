@@ -1,0 +1,52 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-surface-900">Voucher Management</h1>
+    <button (click)="showIssueForm.set(true)" class="btn-primary">+ Issue Voucher</button>
+  </div>
+
+  @if (showIssueForm()) {
+    <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+      <div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Issue Voucher</h2><button (click)="showIssueForm.set(false)" class="text-surface-400">✕</button></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Amount</label><input type="number" [(ngModel)]="issueForm.amount" class="input" /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Recipient Email</label><input type="email" [(ngModel)]="issueForm.recipientEmail" class="input" /></div>
+      </div>
+      <button (click)="issueVoucher()" [disabled]="issuing()" class="btn-primary">{{ issuing() ? 'Issuing...' : 'Issue Voucher' }}</button>
+    </div>
+  }
+
+  <div class="flex gap-2">
+    @for (status of ['', 'active', 'redeemed', 'expired', 'voided']; track status) {
+      <button (click)="filterStatus.set(status)" class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors" [class.bg-brand-900]="filterStatus() === status" [class.text-white]="filterStatus() === status" [class.border-brand-900]="filterStatus() === status" [class.border-surface-300]="filterStatus() !== status">{{ status || 'All' }}</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16"><div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div></div>
+  } @else if (filteredVouchers().length === 0) {
+    <div class="text-center py-16 bg-white border border-surface-200 rounded-xl"><span class="text-4xl">🎁</span><p class="text-sm text-surface-500 mt-4">No vouchers found</p></div>
+  } @else {
+    <div class="bg-white rounded-xl border border-surface-200 overflow-hidden">
+      <table class="w-full text-sm">
+        <thead><tr class="bg-surface-50 text-surface-500 text-xs uppercase tracking-wider"><th class="text-left px-4 py-3">Code</th><th class="text-left px-4 py-3">Amount</th><th class="text-left px-4 py-3">Purchaser</th><th class="text-left px-4 py-3">Recipient</th><th class="text-left px-4 py-3">Status</th><th class="text-left px-4 py-3">Date</th><th class="text-left px-4 py-3">Actions</th></tr></thead>
+        <tbody class="divide-y divide-surface-100">
+          @for (v of filteredVouchers(); track v.id) {
+            <tr class="hover:bg-surface-50">
+              <td class="px-4 py-3 font-mono font-medium">{{ v.code }}</td>
+              <td class="px-4 py-3 font-medium">R{{ v.amount }}</td>
+              <td class="px-4 py-3 text-surface-600">{{ v.purchaserName }}</td>
+              <td class="px-4 py-3 text-surface-600">{{ v.recipientEmail }}</td>
+              <td class="px-4 py-3"><span class="badge {{ getStatusClass(v.status) }}">{{ v.status }}</span></td>
+              <td class="px-4 py-3 text-xs text-surface-500">{{ v.createdAt?.toDate?.() | date:'shortDate' }}</td>
+              <td class="px-4 py-3">
+                @if (v.status === 'active') {
+                  <button (click)="voidVoucher(v.id)" class="text-xs text-danger-600 font-medium">Void</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

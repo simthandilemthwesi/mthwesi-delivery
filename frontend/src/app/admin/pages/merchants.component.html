@@ -1,0 +1,52 @@
+<div class="space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Merchant Management</h1>
+
+  <div class="flex flex-wrap gap-3">
+    <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Search merchants..." class="input flex-1 min-w-[200px]" />
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" class="input w-auto">
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+      <option value="suspended">Suspended</option>
+    </select>
+  </div>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16"><div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div></div>
+  } @else if (filteredMerchants().length === 0) {
+    <div class="text-center py-16 bg-white rounded-xl border border-surface-200"><span class="text-4xl">🏪</span><p class="text-sm text-surface-500 mt-4">No merchants found</p></div>
+  } @else {
+    <div class="bg-white rounded-xl border border-surface-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-surface-50 text-surface-500 text-xs uppercase tracking-wider">
+              <th class="text-left px-4 py-3 font-medium">Name</th>
+              <th class="text-left px-4 py-3 font-medium">Email</th>
+              <th class="text-left px-4 py-3 font-medium">Type</th>
+              <th class="text-left px-4 py-3 font-medium">Status</th>
+              <th class="text-left px-4 py-3 font-medium">Rating</th>
+              <th class="text-left px-4 py-3 font-medium">Orders</th>
+              <th class="text-left px-4 py-3 font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-surface-100">
+            @for (m of filteredMerchants(); track m.id) {
+              <tr class="hover:bg-surface-50 transition-colors">
+                <td class="px-4 py-3 font-medium text-surface-900">{{ m.name || m.displayName || 'N/A' }}</td>
+                <td class="px-4 py-3 text-surface-600">{{ m.email }}</td>
+                <td class="px-4 py-3 text-surface-600">{{ m.type || 'N/A' }}</td>
+                <td class="px-4 py-3"><span class="badge" [class.badge-success]="m.status === 'active'" [class.badge-warning]="m.status === 'inactive'" [class.badge-danger]="m.status === 'suspended'">{{ m.status || 'inactive' }}</span></td>
+                <td class="px-4 py-3">⭐ {{ m.rating || 'N/A' }}</td>
+                <td class="px-4 py-3">{{ m.totalOrders || 0 }}</td>
+                <td class="px-4 py-3">
+                  <button (click)="toggleStatus(m)" class="text-xs font-medium" [class.text-success-600]="!m.isActive" [class.text-danger-600]="m.isActive">{{ m.isActive ? 'Suspend' : 'Activate' }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

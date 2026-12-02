@@ -1,0 +1,73 @@
+<div class="space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Delivery Jobs</h1>
+
+  <!-- Filter Tabs -->
+  <div class="flex gap-2 bg-white rounded-xl border border-surface-200 p-1.5">
+    @for (tab of [{key: 'available', label: 'Available'}, {key: 'active', label: 'Active'}, {key: 'completed', label: 'Completed'}]; track tab.key) {
+      <button
+        (click)="switchTab(tab.key as any)"
+        class="flex-1 py-2 text-sm font-medium rounded-lg transition-all"
+        [class.bg-brand-900]="activeTab() === tab.key"
+        [class.text-white]="activeTab() === tab.key"
+        [class.text-surface-500]="activeTab() !== tab.key"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16">
+      <div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  } @else if (jobs().length === 0) {
+    <div class="text-center py-16 bg-white rounded-xl border border-surface-200">
+      <span class="text-4xl">📭</span>
+      <p class="text-sm text-surface-500 mt-4">No jobs found</p>
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (job of jobs(); track job.id) {
+        <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-surface-900">Job #{{ job.id.slice(0, 8) }}</h3>
+            <span class="text-lg font-bold text-success-600">R{{ job.pay }}</span>
+          </div>
+
+          <div class="text-sm space-y-1.5">
+            <div class="flex items-start gap-2">
+              <span class="text-success-600 mt-0.5">📍</span>
+              <div>
+                <p class="text-xs text-surface-500">Pickup</p>
+                <p class="text-sm text-surface-900">{{ job.pickup }}</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-danger-600 mt-0.5">🏠</span>
+              <div>
+                <p class="text-xs text-surface-500">Drop-off</p>
+                <p class="text-sm text-surface-900">{{ job.dropoff }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-surface-500">
+            <span>🚗 {{ job.vehicleType || 'Car' }}</span>
+            <span>📏 {{ job.distance }} km</span>
+            @if (job.customerName) {
+              <span>👤 {{ job.customerName }}</span>
+            }
+          </div>
+
+          @if (activeTab() === 'available') {
+            <button (click)="acceptJob(job.id)" class="btn-primary w-full">Accept Job</button>
+          }
+
+          @if (activeTab() !== 'available') {
+            <a [routerLink]="['/driver/job', job.id]" class="block text-center text-sm text-brand-700 hover:text-brand-800 font-medium">View details</a>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

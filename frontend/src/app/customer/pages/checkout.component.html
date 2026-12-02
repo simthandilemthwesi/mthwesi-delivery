@@ -1,0 +1,246 @@
+<div class="max-w-4xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Checkout</h1>
+
+  <!-- Steps Indicator -->
+  <div class="flex items-center gap-2 bg-white rounded-xl border border-surface-200 p-4">
+    @for (step of [{num: 1, label: 'Address'}, {num: 2, label: 'Delivery'}, {num: 3, label: 'Payment'}, {num: 4, label: 'Review'}]; track step.num) {
+      <div class="flex-1 flex items-center gap-2">
+        <div
+          class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
+          [class.bg-brand-900]="currentStep() >= step.num"
+          [class.text-white]="currentStep() >= step.num"
+          [class.bg-surface-200]="currentStep() < step.num"
+          [class.text-surface-500]="currentStep() < step.num"
+        >
+          @if (currentStep() > step.num) {
+            ✓
+          } @else {
+            {{ step.num }}
+          }
+        </div>
+        <span
+          class="text-sm hidden md:inline"
+          [class.font-semibold]="currentStep() === step.num"
+          [class.text-surface-900]="currentStep() >= step.num"
+          [class.text-surface-400]="currentStep() < step.num"
+        >
+          {{ step.label }}
+        </span>
+        @if (!$last) {
+          <div class="flex-1 h-px bg-surface-200 mx-2"></div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-4">
+      <!-- Step 1: Address -->
+      @if (currentStep() === 1) {
+        <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-surface-900">Delivery Address</h2>
+
+          @if (savedAddresses().length > 0 && !showNewAddressForm()) {
+            <div class="space-y-3">
+              @for (addr of savedAddresses(); track addr.id) {
+                <label class="flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all" [class.border-brand-900]="selectedAddressId() === addr.id" [class.border-surface-200]="selectedAddressId() !== addr.id">
+                  <input
+                    type="radio"
+                    [value]="addr.id"
+                    [checked]="selectedAddressId() === addr.id"
+                    (change)="selectedAddressId.set(addr.id)"
+                    class="mt-1 text-brand-900"
+                  />
+                  <div>
+                    <p class="text-sm font-medium text-surface-900">{{ addr.label }}</p>
+                    <p class="text-xs text-surface-500">{{ addr.street }}, {{ addr.city }}, {{ addr.province }} {{ addr.postalCode }}</p>
+                  </div>
+                  @if (addr.isDefault) {
+                    <span class="ml-auto text-xs bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full">Default</span>
+                  }
+                </label>
+              }
+            </div>
+            <button (click)="showNewAddressForm.set(true)" class="text-sm text-brand-700 hover:text-brand-800 font-medium">
+              + Add new address
+            </button>
+          } @else {
+            <app-address-form (saved)="loadAddresses(); showNewAddressForm.set(false)" />
+          }
+        </div>
+      }
+
+      <!-- Step 2: Delivery -->
+      @if (currentStep() === 2) {
+        <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-surface-900">Delivery Type</h2>
+          <div class="space-y-3">
+            @for (type of [{id: 'standard', name: 'Standard Delivery', desc: '30-45 min', fee: 'R15'}, {id: 'express', name: 'Express Delivery', desc: '15-20 min', fee: 'R25'}, {id: 'scheduled', name: 'Scheduled Delivery', desc: 'Choose a time', fee: 'R10'}]; track type.id) {
+              <label class="flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all" [class.border-brand-900]="deliveryType() === type.id" [class.border-surface-200]="deliveryType() !== type.id">
+                <input
+                  type="radio"
+                  [value]="type.id"
+                  [checked]="deliveryType() === type.id"
+                  (change)="deliveryType.set(type.id)"
+                  class="text-brand-900"
+                />
+                <div class="flex-1">
+                  <p class="text-sm font-medium text-surface-900">{{ type.name }}</p>
+                  <p class="text-xs text-surface-500">{{ type.desc }}</p>
+                </div>
+                <span class="text-sm font-semibold text-surface-900">{{ type.fee }}</span>
+              </label>
+            }
+          </div>
+
+          @if (deliveryType() === 'scheduled') {
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-surface-700 mb-1">Date</label>
+                <input type="date" [(ngModel)]="scheduledDate" class="input" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-surface-700 mb-1">Time</label>
+                <input type="time" [(ngModel)]="scheduledTime" class="input" />
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Step 3: Payment -->
+      @if (currentStep() === 3) {
+        <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-surface-900">Payment Method</h2>
+          <div class="space-y-3">
+            @for (pm of paymentMethods; track pm.id) {
+              <label class="flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all" [class.border-brand-900]="paymentMethod() === pm.id" [class.border-surface-200]="paymentMethod() !== pm.id">
+                <input
+                  type="radio"
+                  [value]="pm.id"
+                  [checked]="paymentMethod() === pm.id"
+                  (change)="paymentMethod.set(pm.id)"
+                  class="text-brand-900"
+                />
+                <span class="text-2xl">{{ pm.icon }}</span>
+                <div class="flex-1">
+                  <p class="text-sm font-medium text-surface-900">{{ pm.name }}</p>
+                  <p class="text-xs text-surface-500">{{ pm.description }}</p>
+                </div>
+              </label>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Step 4: Review & Place -->
+      @if (currentStep() === 4) {
+        <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-surface-900">Order Review</h2>
+
+          <div class="space-y-3">
+            <div>
+              <p class="text-xs text-surface-500 uppercase tracking-wide font-medium">Delivery Address</p>
+              <p class="text-sm text-surface-900 mt-1">{{ selectedAddress()?.street }}, {{ selectedAddress()?.city }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-surface-500 uppercase tracking-wide font-medium">Delivery Type</p>
+              <p class="text-sm text-surface-900 mt-1 capitalize">{{ deliveryType() }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-surface-500 uppercase tracking-wide font-medium">Payment Method</p>
+              <p class="text-sm text-surface-900 mt-1 capitalize">{{ paymentMethod() }}</p>
+            </div>
+          </div>
+
+          <div class="border-t border-surface-200 pt-4 space-y-2">
+            @for (item of cartService.items(); track item.id) {
+              <div class="flex justify-between text-sm">
+                <span class="text-surface-600">{{ item.name }} x{{ item.quantity }}</span>
+                <span class="font-medium">R{{ item.price * item.quantity }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Navigation Buttons -->
+      <div class="flex items-center justify-between">
+        @if (currentStep() > 1) {
+          <button (click)="prevStep()" class="px-6 py-2.5 border border-surface-300 rounded-xl text-sm font-medium text-surface-700 hover:bg-surface-50 transition-colors">
+            Back
+          </button>
+        } @else {
+          <div></div>
+        }
+
+        @if (currentStep() < 4) {
+          <button
+            (click)="nextStep()"
+            class="btn-primary"
+            [disabled]="(currentStep() === 1 && !canProceedFromStep1()) || (currentStep() === 2 && !canProceedFromStep2()) || (currentStep() === 3 && !paymentMethod())"
+          >
+            Continue
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Order Summary Sidebar -->
+    <div class="lg:col-span-1">
+      <div class="sticky top-6 bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+        <h3 class="font-semibold text-surface-900">Order Summary</h3>
+
+        <div class="space-y-2 text-sm">
+          @for (item of cartService.items(); track item.id) {
+            <div class="flex justify-between">
+              <span class="text-surface-600 truncate max-w-[150px]">{{ item.name }} x{{ item.quantity }}</span>
+              <span class="font-medium">R{{ item.price * item.quantity }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="border-t border-surface-200 pt-3 space-y-1.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-surface-500">Subtotal</span>
+            <span>R{{ subtotal() }}</span>
+          </div>
+          @if (discount() > 0) {
+            <div class="flex justify-between text-success-600">
+              <span>Discount</span>
+              <span>-R{{ discount() }}</span>
+            </div>
+          }
+          <div class="flex justify-between">
+            <span class="text-surface-500">Delivery</span>
+            <span>R{{ deliveryFee() }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-surface-500">Service fee</span>
+            <span>R{{ serviceFee() }}</span>
+          </div>
+        </div>
+
+        <div class="flex justify-between text-lg font-bold text-surface-900 border-t border-surface-200 pt-3">
+          <span>Total</span>
+          <span>R{{ total() }}</span>
+        </div>
+
+        @if (currentStep() === 4) {
+          <button
+            (click)="placeOrder()"
+            [disabled]="placingOrder()"
+            class="btn-primary w-full flex items-center justify-center gap-2"
+          >
+            @if (placingOrder()) {
+              <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              Placing Order...
+            } @else {
+              Place Order — R{{ total() }}
+            }
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

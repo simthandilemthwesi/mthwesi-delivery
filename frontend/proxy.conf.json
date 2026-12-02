@@ -1,0 +1,5 @@
+{
+  "/api/n8n": { "target": "http://localhost:5678", "secure": false, "changeOrigin": true },
+  "/api/functions": { "target": "http://localhost:5001", "secure": false, "changeOrigin": true },
+  "/api/workers": { "target": "http://localhost:8787", "secure": false, "changeOrigin": true }
+}

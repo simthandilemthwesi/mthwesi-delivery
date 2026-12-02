@@ -1,0 +1,54 @@
+<div class="space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">User Management</h1>
+
+  <div class="flex flex-wrap gap-3">
+    <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Search users..." class="input flex-1 min-w-[200px]" />
+    <select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" class="input w-auto">
+      <option value="">All Roles</option>
+      <option value="customer">Customer</option>
+      <option value="driver">Driver</option>
+      <option value="merchant">Merchant</option>
+      <option value="admin">Admin</option>
+      <option value="support">Support</option>
+    </select>
+  </div>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16"><div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div></div>
+  } @else if (filteredUsers().length === 0) {
+    <div class="text-center py-16 bg-white rounded-xl border border-surface-200"><span class="text-4xl">👥</span><p class="text-sm text-surface-500 mt-4">No users found</p></div>
+  } @else {
+    <div class="bg-white rounded-xl border border-surface-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-surface-50 text-surface-500 text-xs uppercase tracking-wider">
+              <th class="text-left px-4 py-3 font-medium">Name</th>
+              <th class="text-left px-4 py-3 font-medium">Email</th>
+              <th class="text-left px-4 py-3 font-medium">Phone</th>
+              <th class="text-left px-4 py-3 font-medium">Role</th>
+              <th class="text-left px-4 py-3 font-medium">Status</th>
+              <th class="text-left px-4 py-3 font-medium">Joined</th>
+              <th class="text-left px-4 py-3 font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-surface-100">
+            @for (user of filteredUsers(); track user.id) {
+              <tr class="hover:bg-surface-50 transition-colors">
+                <td class="px-4 py-3 font-medium text-surface-900">{{ user.displayName || 'N/A' }}</td>
+                <td class="px-4 py-3 text-surface-600">{{ user.email }}</td>
+                <td class="px-4 py-3 text-surface-600">{{ user.phoneNumber || 'N/A' }}</td>
+                <td class="px-4 py-3"><span class="badge badge-info">{{ user.role || 'N/A' }}</span></td>
+                <td class="px-4 py-3"><span class="badge" [class.badge-success]="user.isActive" [class.badge-danger]="!user.isActive">{{ user.isActive ? 'Active' : 'Suspended' }}</span></td>
+                <td class="px-4 py-3 text-xs text-surface-500">{{ (user.createdAt?.toDate?.() | date:'shortDate') || 'N/A' }}</td>
+                <td class="px-4 py-3">
+                  <button (click)="toggleStatus(user)" class="text-xs font-medium" [class.text-success-600]="!user.isActive" [class.text-danger-600]="user.isActive">{{ user.isActive ? 'Suspend' : 'Activate' }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

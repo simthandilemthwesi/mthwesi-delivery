@@ -1,0 +1,58 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-surface-900">Support Tickets</h1>
+  </div>
+
+  <div class="flex flex-wrap gap-3">
+    <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Search tickets..." class="input flex-1 min-w-[200px]" />
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); loadTickets()" class="input w-auto">
+      <option value="">All Status</option>
+      <option value="open">Open</option>
+      <option value="answered">Answered</option>
+      <option value="closed">Closed</option>
+    </select>
+  </div>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16"><div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div></div>
+  } @else if (filteredTickets().length === 0) {
+    <div class="text-center py-16 bg-white rounded-xl border border-surface-200"><span class="text-4xl">🎫</span><p class="text-sm text-surface-500 mt-4">No tickets found</p></div>
+  } @else {
+    <div class="bg-white rounded-xl border border-surface-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-surface-50 text-surface-500 text-xs uppercase tracking-wider">
+              <th class="text-left px-4 py-3 font-medium">Subject</th>
+              <th class="text-left px-4 py-3 font-medium">Customer</th>
+              <th class="text-left px-4 py-3 font-medium">Order</th>
+              <th class="text-left px-4 py-3 font-medium">Priority</th>
+              <th class="text-left px-4 py-3 font-medium">Status</th>
+              <th class="text-left px-4 py-3 font-medium">Agent</th>
+              <th class="text-left px-4 py-3 font-medium">Date</th>
+              <th class="text-left px-4 py-3 font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-surface-100">
+            @for (t of filteredTickets(); track t.id) {
+              <tr class="hover:bg-surface-50 transition-colors cursor-pointer" [routerLink]="['/support/ticket', t.id]">
+                <td class="px-4 py-3 font-medium text-surface-900 max-w-[200px] truncate">{{ t.subject }}</td>
+                <td class="px-4 py-3 text-surface-600">{{ t.customerName }}</td>
+                <td class="px-4 py-3 text-surface-500 font-mono">{{ t.orderId?.slice(0, 8) || 'N/A' }}</td>
+                <td class="px-4 py-3"><span class="badge {{ getPriorityClass(t.priority) }}">{{ t.priority }}</span></td>
+                <td class="px-4 py-3"><span class="badge {{ getStatusClass(t.status) }}">{{ t.status }}</span></td>
+                <td class="px-4 py-3 text-surface-600">{{ t.assignedName || 'Unassigned' }}</td>
+                <td class="px-4 py-3 text-xs text-surface-500">{{ t.createdAt?.toDate?.() | date:'shortDate' }}</td>
+                <td class="px-4 py-3">
+                  @if (!t.assignedTo) {
+                    <button (click)="$event.stopPropagation(); assignToMe(t.id)" class="px-3 py-1 bg-brand-900 text-white text-xs font-medium rounded-lg hover:bg-brand-800">Assign to me</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

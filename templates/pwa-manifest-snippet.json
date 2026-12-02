@@ -1,0 +1,33 @@
+{
+  "name": "MthwesiDelivery - All-in-One Delivery",
+  "short_name": "MthwesiDel",
+  "description": "Restaurant, grocery, retail & parcel delivery platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#58217d",
+  "theme_color": "#58217d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://mthwesigroup.web.app/images/mthwesi_group_icon.JPG",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "https://mthwesigroup.web.app/images/mthwesi_group_icon.JPG",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "https://mthwesigroup.web.app/images/mthwesi_group_icon.JPG",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["food", "delivery", "lifestyle", "shopping"],
+  "screenshots": [
+    { "src": "/screenshots/home.png", "sizes": "1080x1920", "type": "image/png" },
+    { "src": "/screenshots/checkout.png", "sizes": "1080x1920", "type": "image/png" }
+  ]
+}

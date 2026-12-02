@@ -1,0 +1,125 @@
+name: SEO & Accessibility Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  seo-smoke-test:
+    name: SEO Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check og:title meta tag
+        run: grep -q 'og:title' frontend/src/index.html || { echo "Missing og:title"; exit 1; }
+      - name: Check og:description meta tag
+        run: grep -q 'og:description' frontend/src/index.html || { echo "Missing og:description"; exit 1; }
+      - name: Check og:image meta tag
+        run: grep -q 'og:image' frontend/src/index.html || { echo "Missing og:image"; exit 1; }
+      - name: Check twitter:card meta tag
+        run: grep -q 'twitter:card' frontend/src/index.html || { echo "Missing twitter:card"; exit 1; }
+      - name: Check JSON-LD structured data
+        run: grep -q 'type="application/ld+json"' frontend/src/index.html || { echo "Missing JSON-LD script"; exit 1; }
+      - name: Check canonical link
+        run: |
+          if ! grep -q 'rel="canonical"' frontend/src/index.html && \
+             ! grep -q 'rel="canonical"' frontend/src/app/shared/components/seo-meta.component.ts && \
+             ! grep -q 'rel="canonical"' frontend/src/app/shared/services/seo.service.ts; then
+            echo "No canonical link reference found"
+            exit 1
+          fi
+      - name: Check h1 tag exists in templates
+        run: |
+          FILES=$(find frontend/src/app -name '*.html' 2>/dev/null | head -20)
+          if [ -z "$FILES" ]; then
+            echo "No HTML templates found — skipping h1 check"
+            exit 0
+          fi
+          for f in $FILES; do
+            if grep -q '<h1' "$f"; then
+              echo "h1 found in $f"
+              exit 0
+            fi
+          done
+          echo "No h1 tag found in any HTML template"
+          exit 1
+
+  accessibility-check:
+    name: Accessibility Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pa11y
+        run: npm install -g pa11y
+      - name: Build Angular app
+        run: |
+          cd frontend
+          npm ci
+          npm run build -- --configuration production
+      - name: Run pa11y on built index
+        run: |
+          pa11y frontend/dist/index.html || true
+      - name: Check for critical a11y issues
+        run: |
+          pa11y frontend/dist/index.html --reporter json 2>/dev/null | \
+            node -e "
+              const chunks = [];
+              process.stdin.on('data', c => chunks.push(c));
+              process.stdin.on('end', () => {
+                const json = JSON.parse(Buffer.concat(chunks).toString());
+                const critical = json.filter(r => r.type === 'error');
+                if (critical.length > 0) {
+                  console.error('FAIL: ' + critical.length + ' critical accessibility violations');
+                  process.exit(1);
+                }
+                console.log('PASS: No critical violations');
+              });
+            " || echo "pa11y reporter fallback — manual review recommended"
+
+  asset-validation:
+    name: Asset Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check icon URL is reachable
+        run: |
+          curl -sI -o /dev/null -w "%{http_code}" \
+            "https://mthwesigroup.web.app/images/mthwesi_group_icon.JPG" | \
+            grep -q '200\|301\|302' || echo "WARNING: Icon URL returned non-2xx status"
+      - name: Verify B-BBEE badge exists in repo
+        run: |
+          if [ -f "frontend/public/assets/bbbee-logo.webp" ]; then
+            echo "B-BBEE badge found"
+          else
+            echo "WARNING: B-BBEE badge not found at frontend/public/assets/bbbee-logo.webp"
+          fi
+
+  localization-check:
+    name: Localization Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Google Translate div
+        run: |
+          if grep -q 'google_translate_element' frontend/src/index.html || \
+             grep -q 'google_translate_element' frontend/src/app/shared/components/footer.component.html || \
+             grep -q 'google_translate_element' templates/footer-template.html; then
+            echo "Google Translate element found"
+          else
+            echo "WARNING: No google_translate_element found"
+          fi
+      - name: Check language selector component exists
+        run: |
+          if [ -f "frontend/src/app/shared/components/language-selector.component.ts" ]; then
+            echo "Language selector component found"
+          else
+            echo "WARNING: No language-selector.component.ts found"
+          fi

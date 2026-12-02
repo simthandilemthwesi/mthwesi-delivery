@@ -1,0 +1,105 @@
+<div class="space-y-4">
+  <div>
+    <label class="block text-sm font-medium text-surface-700 mb-1">Address label</label>
+    <div class="flex gap-2">
+      @for (lbl of ['Home', 'Work', 'Other']; track lbl) {
+        <button
+          type="button"
+          (click)="label = lbl"
+          class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors"
+          [class.bg-brand-900]="label === lbl"
+          [class.text-white]="label === lbl"
+          [class.border-brand-900]="label === lbl"
+          [class.border-surface-300]="label !== lbl"
+        >
+          {{ lbl }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div>
+    <label class="block text-sm font-medium text-surface-700 mb-1">Search address</label>
+    <input
+      type="text"
+      [ngModel]="street"
+      (ngModelChange)="onSearchAddress($event)"
+      placeholder="Start typing your address..."
+      class="input"
+    />
+  </div>
+
+  <div class="grid grid-cols-2 gap-4">
+    <div class="col-span-2">
+      <label class="block text-sm font-medium text-surface-700 mb-1">Street address *</label>
+      <input type="text" [(ngModel)]="street" placeholder="Street address" class="input" required />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-surface-700 mb-1">City *</label>
+      <input type="text" [(ngModel)]="city" placeholder="City" class="input" required />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-surface-700 mb-1">Province</label>
+      <select [(ngModel)]="province" class="input">
+        <option value="">Select province</option>
+        <option value="Eastern Cape">Eastern Cape</option>
+        <option value="Free State">Free State</option>
+        <option value="Gauteng">Gauteng</option>
+        <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+        <option value="Limpopo">Limpopo</option>
+        <option value="Mpumalanga">Mpumalanga</option>
+        <option value="North West">North West</option>
+        <option value="Northern Cape">Northern Cape</option>
+        <option value="Western Cape">Western Cape</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-surface-700 mb-1">Postal code</label>
+      <input type="text" [(ngModel)]="postalCode" placeholder="Postal code" class="input" />
+    </div>
+  </div>
+
+  <button
+    type="button"
+    (click)="showMapPicker.set(!showMapPicker())"
+    class="flex items-center gap-2 text-sm text-brand-700 hover:text-brand-800 font-medium"
+  >
+    📍 {{ showMapPicker() ? 'Hide' : 'Show' }} map picker
+  </button>
+
+  @if (showMapPicker()) {
+    <div class="h-48 bg-surface-100 rounded-xl flex items-center justify-center text-surface-400 text-sm">
+      <div class="text-center">
+        <p>Map component would render here</p>
+        <p class="text-xs mt-1">Click to select coordinates: {{ coordinates.lat.toFixed(4) }}, {{ coordinates.lng.toFixed(4) }}</p>
+        <button (click)="onMapClick(-26.2041, 28.0473)" class="btn-primary mt-2 text-xs">Use default location</button>
+      </div>
+    </div>
+  }
+
+  <label class="flex items-center gap-2 cursor-pointer">
+    <input type="checkbox" [(ngModel)]="saveAsDefault" class="text-brand-900 rounded" />
+    <span class="text-sm text-surface-700">Set as default address</span>
+  </label>
+
+  <div class="flex gap-3 pt-2">
+    <button
+      (click)="cancelled.emit()"
+      class="flex-1 px-4 py-2.5 border border-surface-300 rounded-xl text-sm font-medium text-surface-700 hover:bg-surface-50 transition-colors"
+    >
+      Cancel
+    </button>
+    <button
+      (click)="save()"
+      [disabled]="saving()"
+      class="flex-1 btn-primary flex items-center justify-center gap-2"
+    >
+      @if (saving()) {
+        <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+        Saving...
+      } @else {
+        Save Address
+      }
+    </button>
+  </div>
+</div>

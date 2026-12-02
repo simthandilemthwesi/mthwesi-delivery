@@ -1,0 +1,104 @@
+<div class="space-y-6">
+  <a routerLink="/merchant/orders" class="inline-flex items-center gap-1 text-sm text-surface-500 hover:text-surface-700">
+    ← Back to orders
+  </a>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-20">
+      <div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  } @else {
+    @if (order(); as o) {
+    <div class="bg-white rounded-xl border border-surface-200 p-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-surface-900">Order #{{ o.id.slice(0, 8) }}</h1>
+        <p class="text-sm text-surface-500">{{ o.customerName }} • {{ o.createdAt?.toDate?.() | date:'medium' }}</p>
+      </div>
+      <span class="badge {{ getStatusClass(o.status) }} text-sm px-3 py-1">{{ o.status }}</span>
+    </div>
+
+    <!-- Items -->
+    <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+      <h3 class="font-semibold text-surface-900">Items</h3>
+      <div class="divide-y divide-surface-100">
+        @for (item of o.items; track item.name) {
+          <div class="flex items-center gap-3 py-3">
+            <div class="w-12 h-12 rounded-lg bg-surface-100 overflow-hidden flex-shrink-0">
+              <img [src]="item.image || '/assets/images/placeholder.svg'" alt="" class="w-full h-full object-cover" />
+            </div>
+            <div class="flex-1">
+              <p class="text-sm font-medium text-surface-900">{{ item.name }}</p>
+              <p class="text-xs text-surface-500">x{{ item.quantity }}</p>
+            </div>
+            <p class="text-sm font-semibold text-surface-900">R{{ item.price * item.quantity }}</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Customer Info -->
+    <div class="bg-white rounded-xl border border-surface-200 p-4">
+      <h3 class="font-semibold text-surface-900 mb-2">Customer</h3>
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm text-surface-900">{{ o.customerName }}</p>
+          @if (o.customerPhone) {
+            <p class="text-xs text-surface-500">{{ o.customerPhone }}</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Special Instructions -->
+    @if (o.specialInstructions) {
+      <div class="bg-surface-50 rounded-xl p-4 border border-surface-200">
+        <p class="text-xs text-surface-500 font-medium mb-1">Special Instructions</p>
+        <p class="text-sm text-surface-700">{{ o.specialInstructions }}</p>
+      </div>
+    }
+
+    <!-- Delivery Info -->
+    @if (o.deliveryAddress) {
+      <div class="bg-white rounded-xl border border-surface-200 p-4">
+        <h3 class="font-semibold text-surface-900 mb-2">Delivery</h3>
+        <p class="text-sm text-surface-700">{{ o.deliveryAddress.street }}, {{ o.deliveryAddress.city }}</p>
+        <p class="text-xs text-surface-500 capitalize">{{ o.deliveryType }} delivery</p>
+      </div>
+    }
+
+    <!-- Driver Info -->
+    @if (o.driverName) {
+      <div class="bg-white rounded-xl border border-surface-200 p-4">
+        <h3 class="font-semibold text-surface-900 mb-2">Driver</h3>
+        <p class="text-sm text-surface-900">{{ o.driverName }}</p>
+        <p class="text-xs text-surface-500">{{ o.driverPhone }}</p>
+      </div>
+    }
+
+    <!-- Payment Summary -->
+    <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-2 text-sm">
+      <h3 class="font-semibold text-surface-900 mb-2">Payment</h3>
+      <div class="flex justify-between"><span class="text-surface-500">Subtotal</span><span>R{{ o.subtotal }}</span></div>
+      @if (o.discount > 0) {
+        <div class="flex justify-between text-success-600"><span>Discount</span><span>-R{{ o.discount }}</span></div>
+      }
+      <div class="flex justify-between"><span class="text-surface-500">Delivery fee</span><span>R{{ o.deliveryFee }}</span></div>
+      <div class="flex justify-between font-bold border-t pt-2"><span>Total</span><span>R{{ o.total }}</span></div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-wrap gap-3">
+      <button (click)="updateStatus('confirmed')" class="flex-1 px-4 py-2.5 bg-brand-900 text-white rounded-xl text-sm font-medium hover:bg-brand-800">Accept Order</button>
+      <button (click)="updateStatus('preparing')" class="flex-1 px-4 py-2.5 bg-accent-600 text-white rounded-xl text-sm font-medium hover:bg-accent-700">Start Preparing</button>
+      <button (click)="updateStatus('ready')" class="flex-1 px-4 py-2.5 bg-success-600 text-white rounded-xl text-sm font-medium hover:bg-success-700">Mark Ready</button>
+      <button (click)="updateStatus('cancelled')" class="w-full px-4 py-2.5 border border-danger-300 text-danger-600 rounded-xl text-sm font-medium hover:bg-danger-50">Cancel Order</button>
+    </div>
+    } @else {
+      <div class="text-center py-16">
+        <span class="text-4xl">📋</span>
+        <h3 class="text-lg font-semibold text-surface-900 mt-4">Order not found</h3>
+        <a routerLink="/merchant/orders" class="btn-primary mt-4 inline-block">View orders</a>
+      </div>
+    }
+  }
+</div>

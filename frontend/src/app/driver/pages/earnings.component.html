@@ -1,0 +1,55 @@
+<div class="space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Earnings</h1>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-gradient-to-br from-brand-900 to-brand-700 rounded-xl p-5 text-white">
+      <p class="text-sm text-white/70">Total Earned</p>
+      <p class="text-3xl font-bold mt-1">R{{ totalEarned() }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-surface-200 p-5">
+      <p class="text-sm text-surface-500">This Week</p>
+      <p class="text-2xl font-bold text-surface-900 mt-1">R{{ thisWeek() }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-surface-200 p-5">
+      <p class="text-sm text-surface-500">Today</p>
+      <p class="text-2xl font-bold text-surface-900 mt-1">R{{ today() }}</p>
+    </div>
+  </div>
+
+  <!-- Earnings Chart placeholder -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6">
+    <h2 class="font-semibold text-surface-900 mb-4">Earnings Overview</h2>
+    <div class="h-48 bg-surface-50 rounded-xl flex items-center justify-center text-surface-400 text-sm">
+      📊 Earnings chart (weekly/monthly/yearly)
+    </div>
+  </div>
+
+  <!-- Transaction History -->
+  <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+    <h2 class="text-lg font-semibold text-surface-900">Transaction History</h2>
+
+    @if (loading()) {
+      <div class="flex items-center justify-center py-8">
+        <div class="w-8 h-8 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    } @else if (transactions().length === 0) {
+      <p class="text-sm text-surface-400 text-center py-8">No transactions yet</p>
+    } @else {
+      <div class="divide-y divide-surface-100">
+        @for (txn of transactions(); track txn.id) {
+          <div class="flex items-center justify-between py-3">
+            <div>
+              <p class="text-sm font-medium text-surface-900">Job #{{ txn.jobId?.slice(0, 8) }}</p>
+              <p class="text-xs text-surface-400">{{ txn.date?.toDate?.() | date:'medium' }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-bold text-surface-900">R{{ txn.amount }}</p>
+              <span class="badge {{ getStatusClass(txn.status) }}">{{ txn.status }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

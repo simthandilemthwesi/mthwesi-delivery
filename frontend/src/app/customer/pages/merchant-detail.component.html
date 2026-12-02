@@ -1,0 +1,151 @@
+<div class="space-y-6">
+  @if (loading()) {
+    <div class="flex items-center justify-center py-20">
+      <div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  } @else if (merchant(); as m) {
+    <!-- Banner -->
+    <div class="relative h-48 md:h-64 rounded-2xl overflow-hidden bg-surface-100">
+      <img [src]="m.banner || m.image || '/assets/images/placeholder.svg'" [alt]="m.name" class="w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+      <div class="absolute bottom-4 left-4 right-4">
+        <div class="flex items-end gap-4">
+          <div class="w-20 h-20 rounded-2xl border-4 border-white overflow-hidden bg-white flex-shrink-0">
+            <img [src]="m.image || '/assets/images/placeholder.svg'" [alt]="m.name" class="w-full h-full object-cover" />
+          </div>
+          <div class="text-white flex-1 min-w-0">
+            <h1 class="text-2xl font-bold truncate">{{ m.name }}</h1>
+            <p class="text-sm text-white/80">{{ m.description }}</p>
+            <div class="flex items-center gap-3 mt-1 text-sm text-white/70">
+              <span>⭐ {{ m.rating }}</span>
+              <span>•</span>
+              <span>{{ m.deliveryTime }}</span>
+              <span>•</span>
+              @if (m.deliveryFee === 0) {
+                <span>Free delivery</span>
+              } @else {
+                <span>R{{ m.deliveryFee }} delivery</span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Menu Items -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Search -->
+        <div class="relative">
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Search in menu..."
+            class="input pl-10"
+          />
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400">🔍</span>
+        </div>
+
+        <!-- Category Pills -->
+        <div class="flex flex-wrap gap-2">
+          <button
+            (click)="selectedCategory.set('')"
+            class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors"
+            [class.bg-brand-900]="selectedCategory() === ''"
+            [class.text-white]="selectedCategory() === ''"
+            [class.border-brand-900]="selectedCategory() === ''"
+            [class.border-surface-300]="selectedCategory() !== ''"
+          >
+            All
+          </button>
+          @for (cat of categories(); track cat) {
+            <button
+              (click)="selectedCategory.set(cat)"
+              class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors"
+              [class.bg-brand-900]="selectedCategory() === cat"
+              [class.text-white]="selectedCategory() === cat"
+              [class.border-brand-900]="selectedCategory() === cat"
+              [class.border-surface-300]="selectedCategory() !== cat"
+            >
+              {{ cat }}
+            </button>
+          }
+        </div>
+
+        <!-- Menu Groups -->
+        @for (group of groupedItems() | keyvalue; track group.key) {
+          <div>
+            <h3 class="text-lg font-semibold text-surface-900 mb-3 pb-2 border-b border-surface-200">{{ group.key }}</h3>
+            <div class="space-y-3">
+              @for (item of group.value; track item.id) {
+                <app-menu-item
+                  [item]="item"
+                  [quantity]="getItemQuantity(item.id)"
+                  (addToCart)="onAddToCart(item, $event)"
+                />
+              }
+            </div>
+          </div>
+        }
+
+        @if (filteredItems().length === 0) {
+          <div class="text-center py-12 text-surface-400">
+            <p class="text-lg">😕</p>
+            <p class="text-sm mt-2">No items found</p>
+          </div>
+        }
+      </div>
+
+      <!-- Cart Sidebar -->
+      <div class="lg:col-span-1">
+        <div class="sticky top-6 bg-white rounded-xl border border-surface-200 p-4 space-y-4">
+          <h3 class="font-semibold text-surface-900">Your order</h3>
+
+          @if (cartItems().length === 0) {
+            <p class="text-sm text-surface-400 text-center py-8">Your cart is empty</p>
+          } @else {
+            <div class="space-y-3 max-h-80 overflow-y-auto">
+              @for (item of cartItems(); track item.id) {
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium text-surface-900 truncate">{{ item.name }}</p>
+                    <p class="text-xs text-surface-500">R{{ item.price }} x {{ item.quantity }}</p>
+                  </div>
+                  <p class="text-sm font-semibold text-surface-900">R{{ (item.price * item.quantity) }}</p>
+                </div>
+              }
+            </div>
+
+            <div class="border-t border-surface-200 pt-3 space-y-1.5">
+              <div class="flex justify-between text-sm">
+                <span class="text-surface-500">Subtotal</span>
+                <span class="font-medium">R{{ cartService.subtotal() }}</span>
+              </div>
+              @if (cartService.deliveryFee() > 0) {
+                <div class="flex justify-between text-sm">
+                  <span class="text-surface-500">Delivery</span>
+                  <span class="font-medium">R{{ cartService.deliveryFee() }}</span>
+                </div>
+              }
+              <div class="flex justify-between text-sm font-semibold text-surface-900 border-t border-surface-200 pt-1.5">
+                <span>Total</span>
+                <span>R{{ cartTotal() }}</span>
+              </div>
+            </div>
+
+            <a routerLink="/customer/cart" class="btn-primary w-full text-center block">
+              View Cart
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="text-center py-16">
+      <span class="text-4xl">🏪</span>
+      <h3 class="text-lg font-semibold text-surface-900 mt-4">Merchant not found</h3>
+      <a routerLink="/customer" class="btn-primary mt-4 inline-block">Go back</a>
+    </div>
+  }
+</div>

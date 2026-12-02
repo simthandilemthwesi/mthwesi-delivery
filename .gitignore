@@ -1,0 +1,9 @@
+node_modules/ 
+.env 
+.firebase/ 
+dist/ 
+build/ 
+.DS_Store 
+frontend/.angular/ 
+frontend/build_errors.txt 
+*.tsbuildinfo 

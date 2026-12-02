@@ -1,0 +1,18 @@
+{
+  "name": "mthwesi-edge-workers",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.0",
+    "wrangler": "^3.0.0"
+  }
+}

@@ -1,0 +1,296 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== HELPERS =====
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isSupport() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'support';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDriver() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
+    }
+
+    function isMerchant() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'merchant';
+    }
+
+    function isCustomer() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'customer';
+    }
+
+    function hasRole(role) {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isMerchantOwner(merchantId) {
+      return isMerchant()
+        && request.auth.uid == merchantId;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value != null;
+    }
+
+    function isValidLatLng(lat, lng) {
+      return lat is number && lng is number
+        && lat >= -90 && lat <= 90
+        && lng >= -180 && lng <= 180;
+    }
+
+    function rateLimit(maxPerMin) {
+      let oneMinAgo = request.time - duration.value(1, 'm');
+      let recentRequests = get(/databases/$(database)/documents/_rateLimits/$(request.auth.uid));
+      return recentRequests.exists == false
+        || recentRequests.data.count < maxPerMin
+        || recentRequests.data.resetTime < oneMinAgo;
+    }
+
+    // ===== USERS =====
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isSupport();
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['email', 'displayName', 'role', 'createdAt'])
+        && request.resource.data.role in ['customer', 'driver', 'merchant']
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId) || isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'phone', 'photoURL', 'fcmToken', 'preferences', 'address', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /addresses/{addressId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId) || isAdmin();
+      }
+
+      match /paymentMethods/{paymentMethodId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // ===== MERCHANTS =====
+    match /merchants/{merchantId} {
+      allow read: if isAuthenticated();
+      allow create: if isMerchantOwner(merchantId)
+        && request.resource.data.keys().hasAll(['name', 'ownerId', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending';
+      allow update: if isMerchantOwner(merchantId) || isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasAll(['name', 'description', 'logo', 'coverImage', 'cuisineType',
+                   'deliveryFee', 'minOrder', 'estimatedPrepTime', 'operatingHours',
+                   'address', 'coordinates', 'phone', 'isActive', 'status', 'updatedAt'])
+        && (!request.resource.data.coordinates.exists()
+          || isValidLatLng(request.resource.data.coordinates.lat,
+                           request.resource.data.coordinates.lng));
+      allow delete: if false;
+
+      match /menu/{itemId} {
+        allow read: if isAuthenticated();
+        allow create: if isMerchantOwner(merchantId)
+          && request.resource.data.keys().hasAll(['name', 'price', 'category', 'createdAt']);
+        allow update: if isMerchantOwner(merchantId) || isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasAll(['name', 'description', 'price', 'category', 'image',
+                     'isAvailable', 'prepTime', 'allergens', 'dietaryInfo',
+                     'modifierGroups', 'updatedAt']);
+        allow delete: if isMerchantOwner(merchantId) || isAdmin();
+      }
+
+      match /reviews/{reviewId} {
+        allow read: if isAuthenticated();
+        allow create: if isCustomer();
+        allow update: if isOwner(request.resource.data.userId);
+        allow delete: if false;
+      }
+    }
+
+    // ===== ORDERS =====
+    match /orders/{orderId} {
+      allow read: if isOwner(resource.data.userId)
+        || (isDriver() && resource.data.driverId == request.auth.uid)
+        || isMerchantOwner(resource.data.merchantId)
+        || isAdmin()
+        || isSupport();
+      allow create: if isCustomer()
+        && request.resource.data.keys().hasAll(['userId', 'merchantId', 'items',
+                                                 'total', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status in ['pending', 'confirmed']
+        && request.resource.data.createdAt == request.time;
+      allow update: if (isOwner(resource.data.userId)
+                          && request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['status', 'updatedAt'])
+                          && request.resource.data.status in ['cancelled'])
+        || (isMerchantOwner(resource.data.merchantId)
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'estimatedPrepTime', 'updatedAt'])
+              && request.resource.data.status in ['confirmed', 'preparing', 'ready', 'rejected'])
+        || (isDriver()
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'driverId', 'updatedAt'])
+              && request.resource.data.status in ['pickedUp', 'inTransit', 'delivered'])
+        || isAdmin()
+        || isSupport();
+      allow delete: if false;
+
+      match /items/{itemId} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
+
+      match /statusHistory/{historyId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // ===== DELIVERIES =====
+    match /deliveries/{deliveryId} {
+      allow read: if isAdmin()
+        || isOwner(resource.data.userId)
+        || (isDriver() && resource.data.driverId == request.auth.uid)
+        || isSupport();
+      allow create: if (isAdmin() || isMerchant())
+        && request.resource.data.keys().hasAll(['orderId', 'userId', 'status', 'createdAt']);
+      allow update: if (isDriver()
+                          && resource.data.driverId == request.auth.uid
+                          && request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['status', 'location', 'updatedAt', 'deliveredAt']))
+        || isAdmin();
+      allow delete: if false;
+
+      match /trackingEvents/{eventId} {
+        allow read: if isAuthenticated();
+        allow create: if isDriver()
+          || isAdmin()
+          || (isSupport() && resource.data.userId == request.auth.uid);
+        allow delete: if false;
+      }
+
+      match /proofOfDelivery/{podId} {
+        allow read: if isOwner(resource.data.userId)
+          || (isDriver() && resource.data.driverId == request.auth.uid)
+          || isAdmin();
+        allow create: if (isDriver() && resource.data.driverId == request.auth.uid)
+          || isAdmin();
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // ===== COUPONS =====
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['code', 'type', 'value', 'validFrom',
+                                                 'validUntil', 'usageLimit', 'createdAt']);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ===== SUPPORT TICKETS =====
+    match /supportTickets/{ticketId} {
+      allow read: if isOwner(resource.data.userId)
+        || isAdmin()
+        || isSupport();
+      allow create: if isCustomer()
+        && request.resource.data.keys().hasAll(['userId', 'subject', 'description', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if isSupport()
+        || isAdmin()
+        || (isOwner(resource.data.userId)
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'updatedAt']));
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isOwner(resource.data.userId)
+          || isAdmin()
+          || isSupport();
+        allow create: if isAuthenticated()
+          && request.resource.data.keys().hasAll(['senderId', 'content', 'timestamp']);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // ===== INVOICES =====
+    match /invoices/{invoiceId} {
+      allow read: if isOwner(resource.data.userId)
+        || (hasRole('merchant') && resource.data.merchantId == request.auth.uid)
+        || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['orderId', 'userId', 'merchantId',
+                                                 'amount', 'status', 'createdAt']);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ===== NOTIFICATIONS =====
+    match /notifications/{notificationId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAdmin();
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read', 'readAt']);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    // ===== RATE LIMITING COUNTERS =====
+    match /_rateLimits/{userId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    // ===== DELIVERY ZONES =====
+    match /deliveryZones/{zoneId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ===== CAMPAIGNS =====
+    match /campaigns/{campaignId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ===== AUDIT LOGS (admin only) =====
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

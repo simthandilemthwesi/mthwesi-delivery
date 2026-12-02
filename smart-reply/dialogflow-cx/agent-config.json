@@ -1,0 +1,398 @@
+{
+  "displayName": "MthwesiDelivery Smart Reply",
+  "defaultLanguageCode": "en",
+  "timeZone": "Africa/Johannesburg",
+  "description": "Smart Reply agent for Mthwesi Delivery customer support automation",
+  "enableLogging": true,
+  "advancedSettings": {
+    "audioExportGcsDestination": null,
+    "speechSettings": {
+      "endpointerSensitivity": 90,
+      "noSpeechTimeout": {
+        "seconds": 5
+      },
+      "model": "latest_short",
+      "useTimeoutBasedEndpointing": true
+    },
+    "loggingSettings": {
+      "enableStackdriverLogging": true,
+      "enableInteractionLogging": true
+    }
+  },
+  "gitIntegrationSettings": {},
+  "textToSpeechSettings": {},
+  "startFlow": "Default Start Flow",
+  "securitySettings": {},
+  "intents": [
+    {
+      "displayName": "order.status",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "Where is my order" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Check my order status" }], "repeatCount": 1 },
+        { "parts": [{ "text": "What is the status of my delivery" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Has my order been dispatched" }], "repeatCount": 1 },
+        { "parts": [{ "text": "I want to track my parcel" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Order tracking number" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Where is my package" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Track my delivery" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Is my order on its way" }], "repeatCount": 1 },
+        { "parts": [{ "text": "How do I track my parcel" }], "repeatCount": 1 }
+      ],
+      "parameters": [
+        {
+          "id": "orderId",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": true,
+          "prompts": ["Please provide your order ID so I can check the status."]
+        }
+      ],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "check-order-status",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "order.cancel",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "I want to cancel my order" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Cancel my delivery" }], "repeatCount": 1 },
+        { "parts": [{ "text": "How do I cancel" }], "repeatCount": 1 },
+        { "parts": [{ "text": "I need to cancel please" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Cancel order" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Stop my delivery" }], "repeatCount": 1 },
+        { "parts": [{ "text": "I no longer need this order" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Please cancel my order" }], "repeatCount": 1 }
+      ],
+      "parameters": [
+        {
+          "id": "orderId",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": true,
+          "prompts": ["Please tell me the order ID you'd like to cancel."]
+        }
+      ],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "cancel-order",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "delivery.eta",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "When will my delivery arrive" }], "repeatCount": 1 },
+        { "parts": [{ "text": "What is the ETA" }], "repeatCount": 1 },
+        { "parts": [{ "text": "How long until delivery" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Estimated time of arrival" }], "repeatCount": 1 },
+        { "parts": [{ "text": "When is it coming" }], "repeatCount": 1 },
+        { "parts": [{ "text": "What time will you deliver" }], "repeatCount": 1 },
+        { "parts": [{ "text": "How much longer" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Delivery time estimate" }], "repeatCount": 1 }
+      ],
+      "parameters": [
+        {
+          "id": "orderId",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": true,
+          "prompts": ["Please provide your order ID so I can check the ETA."]
+        }
+      ],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "get-delivery-eta",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "delivery.issue",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "There is a problem with my delivery" }], "repeatCount": 1 },
+        { "parts": [{ "text": "My delivery is late" }], "repeatCount": 1 },
+        { "parts": [{ "text": "My parcel is damaged" }], "repeatCount": 1 },
+        { "parts": [{ "text": "The driver didn't show up" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Wrong item delivered" }], "repeatCount": 1 },
+        { "parts": [{ "text": "My package is missing" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Delivery to wrong address" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Driver was rude" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Something wrong with my order" }], "repeatCount": 1 },
+        { "parts": [{ "text": "I have a complaint about delivery" }], "repeatCount": 1 }
+      ],
+      "parameters": [
+        {
+          "id": "orderId",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": true,
+          "prompts": ["Please tell me your order ID so I can look into the issue."]
+        },
+        {
+          "id": "issueType",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": false
+        }
+      ],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "handle-delivery-issue",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "payment.refund",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "I want a refund" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Request refund" }], "repeatCount": 1 },
+        { "parts": [{ "text": "How do I get my money back" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Refund my payment" }], "repeatCount": 1 },
+        { "parts": [{ "text": "I need a refund please" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Can I get a refund" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Money back" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Refund process" }], "repeatCount": 1 }
+      ],
+      "parameters": [
+        {
+          "id": "orderId",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": true,
+          "prompts": ["Please provide your order ID for the refund request."]
+        }
+      ],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "process-refund",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "payment.failed",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "My payment failed" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Payment didn't go through" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Card was declined" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Transaction error" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Payment not working" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Why did my payment fail" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Payment declined" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Can't complete payment" }], "repeatCount": 1 }
+      ],
+      "parameters": [
+        {
+          "id": "orderId",
+          "entityType": "@sys.any",
+          "isList": false,
+          "mandatory": false
+        }
+      ],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "handle-payment-failed",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "support.human",
+      "priority": 50,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "Talk to a human" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Speak to an agent" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Customer service" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Live agent" }], "repeatCount": 1 },
+        { "parts": [{ "text": "I need a person" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Real person please" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Connect me to support" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Human operator" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Can I speak to someone" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Agent please" }], "repeatCount": 1 }
+      ],
+      "parameters": [],
+      "fulfillment": {
+        "webhook": "${START_PAGE}-fulfillment",
+        "tag": "escalate-to-human",
+        "setParameterActions": []
+      }
+    },
+    {
+      "displayName": "greeting",
+      "priority": 1,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "Hi" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Hello" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Hey there" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Good morning" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Good afternoon" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Good evening" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Howdy" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Yo" }], "repeatCount": 1 }
+      ],
+      "parameters": [],
+      "fulfillment": {
+        "messages": [
+          {
+            "text": {
+              "text": [
+                "Hello! Welcome to Mthwesi Delivery support. How can I help you today? You can ask about your order status, delivery ETA, payments, or anything else.",
+                "Hi there! I'm Mthwesi's virtual assistant. I can check your order status, provide delivery updates, or connect you with a human agent. What do you need?",
+                "Hey! Thanks for reaching out to Mthwesi Delivery. How can I assist you today?"
+              ]
+            }
+          }
+        ],
+        "tag": "handle-greeting"
+      }
+    },
+    {
+      "displayName": "goodbye",
+      "priority": 1,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "Goodbye" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Bye" }], "repeatCount": 1 },
+        { "parts": [{ "text": "See you later" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Talk to you later" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Have a good day" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Take care" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Catch you later" }], "repeatCount": 1 }
+      ],
+      "parameters": [],
+      "fulfillment": {
+        "messages": [
+          {
+            "text": {
+              "text": [
+                "Thank you for chatting with Mthwesi Delivery. Have a great day!",
+                "Goodbye! Don't hesitate to reach out if you need anything else.",
+                "Take care! We're here 24/7 if you need us."
+              ]
+            }
+          }
+        ],
+        "tag": "handle-goodbye"
+      }
+    },
+    {
+      "displayName": "thanks",
+      "priority": 1,
+      "isFallback": false,
+      "trainingPhrases": [
+        { "parts": [{ "text": "Thanks" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Thank you" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Thank you so much" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Thanks a lot" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Appreciate it" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Much appreciated" }], "repeatCount": 1 },
+        { "parts": [{ "text": "Thanks for your help" }], "repeatCount": 1 }
+      ],
+      "parameters": [],
+      "fulfillment": {
+        "messages": [
+          {
+            "text": {
+              "text": [
+                "You're welcome! Happy to help.",
+                "My pleasure! Is there anything else I can assist with?",
+                "Glad I could help! Have a wonderful day."
+              ]
+            }
+          }
+        ],
+        "tag": "handle-thanks"
+      }
+    }
+  ],
+  "entityTypes": [],
+  "flows": [
+    {
+      "displayName": "Default Start Flow",
+      "description": "Main conversation flow",
+      "transitionRoutes": [],
+      "eventHandlers": [
+        {
+          "name": "sys.no-match-default",
+          "event": "sys.no-match-default",
+          "triggerFulfillment": {
+            "messages": [
+              {
+                "text": {
+                  "text": [
+                    "I'm not sure I understood that. Could you rephrase? You can ask about order status, delivery issues, payments, or ask to speak to a human.",
+                    "Sorry, I didn't quite get that. Please try rephrasing your question."
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "sys.no-input-default",
+          "event": "sys.no-input-default",
+          "triggerFulfillment": {
+            "messages": [
+              {
+                "text": {
+                  "text": [
+                    "I didn't hear anything. Feel free to ask about your order or delivery anytime.",
+                    "Still here? Let me know if you need help with anything."
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "nluSettings": {
+        "modelType": "MODEL_TYPE_ADVANCED",
+        "classificationThreshold": 0.3
+      }
+    }
+  ],
+  "webhooks": [
+    {
+      "displayName": "Mthwesi Cloud Functions Webhook",
+      "genericWebService": {
+        "uri": "https://us-central1-mthwesidelivery.cloudfunctions.net/dialogflow-webhook",
+        "requestBodyType": "WEBHOOK_REQUEST_BODY_TYPE_UNSPECIFIED",
+        "parameters": [],
+        "requestHeaders": [
+          {
+            "key": "x-api-key",
+            "value": "SECRET_DIALOGFLOW_WEBHOOK_KEY"
+          }
+        ],
+        "webhookType": "STANDARD"
+      },
+      "enabled": true
+    }
+  ],
+  "generativeSettings": {
+    "fallbackSettings": {
+      "selectedPrompt": "Default"
+    },
+    "knowledgeConnectorSettings": {
+      "business": "Mthwesi Delivery",
+      "agent": "Mthwesi Delivery Support",
+      "agentIdentity": "Mthwesi Delivery Virtual Assistant",
+      "businessDescription": "Mthwesi Delivery is a South African last-mile delivery platform connecting customers, merchants, and drivers across major cities in South Africa.",
+      "agentScope": "The agent handles order tracking, delivery status, payment issues, cancellations, refunds, and general customer support for the Mthwesi Delivery platform."
+    }
+  }
+}

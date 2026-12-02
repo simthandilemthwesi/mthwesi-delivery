@@ -1,0 +1,191 @@
+version: "3.1"
+
+stories:
+
+# Happy Path: Greet → Check Order → Thanks → Goodbye
+- story: happy path order check
+  steps:
+    - intent: greeting
+    - action: utter_greet
+    - intent: order_status
+    - action: order_status_form
+    - active_loop: order_status_form
+    - slot_was_set:
+        - requested_slot: order_id
+    - intent: provide_order_id
+      entities:
+        - order_id: "ORD-001"
+    - slot_was_set:
+        - order_id: "ORD-001"
+    - action: action_check_order_status
+    - active_loop: null
+    - slot_was_set:
+        - requested_slot: null
+    - action: utter_order_status
+    - intent: thanks
+    - action: utter_thanks
+    - intent: goodbye
+    - action: utter_goodbye
+
+# Happy Path: Greet → Delivery ETA → Thanks → Goodbye
+- story: happy path delivery eta
+  steps:
+    - intent: greeting
+    - action: utter_greet
+    - intent: delivery_eta
+    - action: utter_ask_order_id
+    - intent: provide_order_id
+      entities:
+        - order_id: "ORD-001"
+    - slot_was_set:
+        - order_id: "ORD-001"
+    - action: action_get_delivery_eta
+    - action: utter_delivery_eta
+    - intent: thanks
+    - action: utter_thanks
+    - intent: goodbye
+    - action: utter_goodbye
+
+# Happy Path: Greet → Cancel Order → Confirm → Complete
+- story: cancel order with confirmation
+  steps:
+    - intent: greeting
+    - action: utter_greet
+    - intent: order_cancel
+    - action: utter_ask_order_id
+    - intent: provide_order_id
+      entities:
+        - order_id: "ORD-001"
+    - slot_was_set:
+        - order_id: "ORD-001"
+    - action: utter_ask_cancel_reason
+    - intent: provide_cancel_reason
+    - action: utter_confirm_cancel
+    - intent: affirm
+    - action: action_cancel_order
+    - action: utter_order_cancelled
+    - intent: thanks
+    - action: utter_thanks
+    - intent: goodbye
+    - action: utter_goodbye
+
+# Cancel Denied Path
+- story: cancel order denied
+  steps:
+    - intent: order_cancel
+    - action: utter_ask_order_id
+    - intent: provide_order_id
+      entities:
+        - order_id: "ORD-001"
+    - slot_was_set:
+        - order_id: "ORD-001"
+    - action: utter_confirm_cancel
+    - intent: deny
+    - action: utter_cancel_denied
+    - intent: goodbye
+    - action: utter_goodbye
+
+# Escalation Path: Delivery Issue → Create Ticket → Human
+- story: delivery issue escalation
+  steps:
+    - intent: delivery_issue
+    - action: delivery_issue_form
+    - active_loop: delivery_issue_form
+    - slot_was_set:
+        - requested_slot: order_id
+    - intent: provide_order_id
+      entities:
+        - order_id: "ORD-001"
+    - slot_was_set:
+        - order_id: "ORD-001"
+    - action: action_handle_delivery_issue
+    - active_loop: null
+    - slot_was_set:
+        - requested_slot: null
+    - action: utter_delivery_issue_logged
+    - intent: support_human
+    - action: action_escalate_to_human
+    - action: utter_escalate_confirmed
+    - intent: thanks
+    - action: utter_thanks
+
+# Low Confidence Escalation Path
+- story: low confidence escalation
+  steps:
+    - intent: delivery_issue
+    - action: utter_low_confidence
+    - action: action_draft_response
+    - intent: support_human
+    - action: action_escalate_to_human
+    - action: utter_escalate_confirmed
+
+# Refund Path: Request → Get Info → Process
+- story: refund request full flow
+  steps:
+    - intent: payment_refund
+    - action: refund_form
+    - active_loop: refund_form
+    - slot_was_set:
+        - requested_slot: order_id
+    - intent: provide_order_id
+      entities:
+        - order_id: "ORD-001"
+    - slot_was_set:
+        - order_id: "ORD-001"
+    - action: action_process_refund
+    - active_loop: null
+    - slot_was_set:
+        - requested_slot: null
+    - action: utter_refund_initiated
+    - intent: thanks
+    - action: utter_thanks
+
+# Payment Failed Path
+- story: payment failed assistance
+  steps:
+    - intent: payment_failed
+    - action: utter_payment_failed_help
+    - action: action_handle_payment_failed
+    - intent: support_human
+    - action: action_escalate_to_human
+    - action: utter_escalate_confirmed
+
+# Direct Escalation Path
+- story: direct human escalation
+  steps:
+    - intent: support_human
+    - action: action_escalate_to_human
+    - action: utter_escalate_confirmed
+    - intent: thanks
+    - action: utter_thanks
+    - intent: goodbye
+    - action: utter_goodbye
+
+# Bot Challenge
+- story: bot challenge
+  steps:
+    - intent: bot_challenge
+    - action: utter_iamabot
+
+# Fallback / Default
+- story: fallback
+  steps:
+    - intent: nlu_fallback
+    - action: utter_default
+    - action: action_draft_response
+
+# Greeting Only
+- story: just greeting
+  steps:
+    - intent: greeting
+    - action: utter_greet
+    - intent: goodbye
+    - action: utter_goodbye
+
+# Thanks Only
+- story: just thanks
+  steps:
+    - intent: thanks
+    - action: utter_thanks
+    - intent: goodbye
+    - action: utter_goodbye

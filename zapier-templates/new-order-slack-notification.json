@@ -1,0 +1,145 @@
+{
+  "name": "New Order → Slack Notification",
+  "description": "Triggers when a new order document is created in Firestore and sends a Slack message to #orders channel",
+  "version": "1.0.0",
+  "platform": "zapier",
+  "inputs": {},
+  "params": {
+    "name": "New Order Slack Notification"
+  },
+  "trigger": {
+    "key": "firestore_new_document",
+    "name": "New Document in Orders Collection",
+    "description": "Triggers when a new document is created in the Firestore orders collection",
+    "type": "hook",
+    "apiKey": "firebase_service_account",
+    "params": {
+      "collection": "orders",
+      "event": "create",
+      "projectId": "mthwesidelivery",
+      "firestoreDatabase": "(default)"
+    },
+    "outputFields": [
+      { "key": "orderId", "label": "Order ID", "type": "string" },
+      { "key": "customerName", "label": "Customer Name", "type": "string" },
+      { "key": "merchantName", "label": "Merchant Name", "type": "string" },
+      { "key": "pickupAddress", "label": "Pickup Address", "type": "string" },
+      { "key": "dropoffAddress", "label": "Dropoff Address", "type": "string" },
+      { "key": "total", "label": "Total", "type": "number" },
+      { "key": "status", "label": "Status", "type": "string" },
+      { "key": "deliveryFee", "label": "Delivery Fee", "type": "number" },
+      { "key": "items", "label": "Items", "type": "string" },
+      { "key": "createdAt", "label": "Created At", "type": "datetime" }
+    ],
+    "sample": {
+      "orderId": "ORD-abc123",
+      "customerName": "John Doe",
+      "merchantName": "Spice Kitchen",
+      "pickupAddress": "42 Bree Street, Cape Town",
+      "dropoffAddress": "15 Long Street, Cape Town",
+      "total": 185.50,
+      "status": "pending",
+      "deliveryFee": 35.00,
+      "items": "[{\"name\":\"Burger\",\"qty\":2,\"price\":75.00}]",
+      "createdAt": "2025-01-15T10:30:00Z"
+    }
+  },
+  "action": {
+    "key": "slack_send_message",
+    "name": "Send Slack Message",
+    "description": "Sends a formatted message to Slack #orders channel with order summary",
+    "type": "action",
+    "apiKey": "slack_bot_token",
+    "params": {
+      "channel": "#orders",
+      "as_user": false,
+      "username": "Mthwesi Orders",
+      "icon_emoji": ":package:",
+      "blocks": [
+        {
+          "type": "header",
+          "text": {
+            "type": "plain_text",
+            "text": "📦 New Order Received",
+            "emoji": true
+          }
+        },
+        {
+          "type": "section",
+          "fields": [
+            { "type": "mrkdwn", "text": "*Order ID:*\n{{trigger.orderId}}" },
+            { "type": "mrkdwn", "text": "*Status:*\n{{trigger.status}}" }
+          ]
+        },
+        {
+          "type": "section",
+          "fields": [
+            { "type": "mrkdwn", "text": "*Customer:*\n{{trigger.customerName}}" },
+            { "type": "mrkdwn", "text": "*Merchant:*\n{{trigger.merchantName}}" }
+          ]
+        },
+        {
+          "type": "section",
+          "fields": [
+            { "type": "mrkdwn", "text": "*Pickup:*\n{{trigger.pickupAddress}}" },
+            { "type": "mrkdwn", "text": "*Dropoff:*\n{{trigger.dropoffAddress}}" }
+          ]
+        },
+        {
+          "type": "section",
+          "fields": [
+            { "type": "mrkdwn", "text": "*Delivery Fee:*\nR{{trigger.deliveryFee}}" },
+            { "type": "mrkdwn", "text": "*Total:*\nR{{trigger.total}}" }
+          ]
+        },
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "*Items:*\n{{trigger.items}}"
+          }
+        },
+        {
+          "type": "actions",
+          "elements": [
+            {
+              "type": "button",
+              "text": { "type": "plain_text", "text": "View in Admin", "emoji": true },
+              "url": "https://admin.mthwesidelivery.co.za/orders/{{trigger.orderId}}",
+              "style": "primary"
+            }
+          ]
+        },
+        {
+          "type": "context",
+          "elements": [
+            { "type": "mrkdwn", "text": "🕐 Created: {{trigger.createdAt}}" }
+          ]
+        }
+      ],
+      "text": "New Order {{trigger.orderId}} from {{trigger.customerName}} - R{{trigger.total}}"
+    },
+    "outputFields": [
+      { "key": "ok", "label": "Success", "type": "boolean" },
+      { "key": "ts", "label": "Timestamp", "type": "string" },
+      { "key": "channel", "label": "Channel", "type": "string" }
+    ]
+  },
+  "testData": {
+    "trigger": {
+      "orderId": "ORD-abc123",
+      "customerName": "John Doe",
+      "merchantName": "Spice Kitchen",
+      "pickupAddress": "42 Bree Street, Cape Town",
+      "dropoffAddress": "15 Long Street, Cape Town",
+      "total": 185.50,
+      "status": "pending",
+      "deliveryFee": 35.00,
+      "items": "[{\"name\":\"Burger\",\"qty\":2,\"price\":75.00}]",
+      "createdAt": "2025-01-15T10:30:00Z"
+    }
+  },
+  "categories": ["notifications", "ecommerce"],
+  "owner": "Mthwesi Delivery",
+  "website": "https://mthwesidelivery.co.za"
+}

@@ -1,0 +1,392 @@
+{
+  "name": "Tracking Updates",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tracking-update",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger (Courier Status)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "tracking-update",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "rawStatus",
+              "value": "={{ $json.status || $json.Status || $json.status_code || $json.event }}"
+            },
+            {
+              "name": "trackingNumber",
+              "value": "={{ $json.tracking_number || $json.trackingId || $json.TrackingNumber || $json.id }}"
+            },
+            {
+              "name": "courierProvider",
+              "value": "={{ $json.courier || $json.provider || $json.Courier }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $json.timestamp || $json.date || $json.DateTime || $now.toISO() }}"
+            },
+            {
+              "name": "location",
+              "value": "={{ $json.location || $json.branch || $json.city || '' }}"
+            },
+            {
+              "name": "description",
+              "value": "={{ $json.description || $json.message || $json.notes || $json.event_description || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "parse-status",
+      "name": "Parse Courier Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "mappedStatus"
+            }
+          ],
+          "string": [
+            {
+              "name": "displayStatus"
+            }
+          ]
+        },
+        "options": {
+          "keepOnlySet": true
+        },
+        "singleSchema": true,
+        "code": "// Map courier-specific status codes to unified Mthwesi statuses\nconst statusMap = {\n  // The Courier Guy\n  'PARCEL_PICKED_UP': { mapped: 1, display: 'Picked Up' },\n  'IN_TRANSIT': { mapped: 2, display: 'In Transit' },\n  'OUT_FOR_DELIVERY': { mapped: 3, display: 'Out for Delivery' },\n  'DELIVERED': { mapped: 4, display: 'Delivered' },\n  'EXCEPTION': { mapped: -1, display: 'Exception' },\n  'RETURNED': { mapped: -2, display: 'Returned to Sender' },\n  'DELAYED': { mapped: -3, display: 'Delayed' },\n  \n  // Fastway\n  'collected': { mapped: 1, display: 'Picked Up' },\n  'in_transit': { mapped: 2, display: 'In Transit' },\n  'out_for_delivery': { mapped: 3, display: 'Out for Delivery' },\n  'delivered': { mapped: 4, display: 'Delivered' },\n  'failed': { mapped: -1, display: 'Exception' },\n  'return_to_sender': { mapped: -2, display: 'Returned to Sender' },\n  \n  // PAXI\n  'parcel_booked': { mapped: 0, display: 'Booked' },\n  'in_network': { mapped: 2, display: 'In Transit' },\n  'at_depot': { mapped: 2, display: 'At Depot' },\n  'ready_for_collection': { mapped: 3, display: 'Ready for Collection' },\n  'collected_receiver': { mapped: 4, display: 'Delivered' },\n  \n  // Aramex\n  'shipment_created': { mapped: 0, display: 'Shipment Created' },\n  'picked_up': { mapped: 1, display: 'Picked Up' },\n  'in_transit': { mapped: 2, display: 'In Transit' },\n  'out_for_delivery': { mapped: 3, display: 'Out for Delivery' },\n  'delivered': { mapped: 4, display: 'Delivered' },\n  'attempt_failed': { mapped: -1, display: 'Delivery Attempt Failed' },\n  'damaged': { mapped: -1, display: 'Damaged' },\n  'lost': { mapped: -1, display: 'Lost' },\n  \n  // Mthwesi internal\n  'pending': { mapped: 0, display: 'Pending' },\n  'assigned': { mapped: 0, display: 'Driver Assigned' },\n  'picked_up': { mapped: 1, display: 'Picked Up' },\n  'in_transit': { mapped: 2, display: 'In Transit' },\n  'out_for_delivery': { mapped: 3, display: 'Out for Delivery' },\n  'delivered': { mapped: 4, display: 'Delivered' },\n  'cancelled': { mapped: -4, display: 'Cancelled' },\n  'exception': { mapped: -1, display: 'Exception' }\n};\n\nconst raw = $input.first().json.rawStatus.toLowerCase().replace(/\\s+/g, '_');\nconst mapping = statusMap[raw] || { mapped: 99, display: raw };\n\nreturn [\n  {\n    json: {\n      mappedStatus: mapping.mapped,\n      displayStatus: mapping.display\n    }\n  }\n];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "status-mapper",
+      "name": "Map Status Codes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [550, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/trackingEvents?documentId={{ $node[\"Parse Courier Status\"].json.trackingNumber }}_{{ $node[\"Map Status Codes\""].json.mappedStatus }}_{{ $now.valueOf() }}",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                trackingNumber: { stringValue: $node[\"Parse Courier Status\"].json.trackingNumber },
+                courierProvider: { stringValue: $node[\"Parse Courier Status\"].json.courierProvider },
+                statusCode: { integerValue: $node[\"Map Status Codes\"].json.mappedStatus },
+                displayStatus: { stringValue: $node[\"Map Status Codes\"].json.displayStatus },
+                location: { stringValue: $node[\"Parse Courier Status\"].json.location },
+                description: { stringValue: $node[\"Parse Courier Status\"].json.description },
+                rawStatus: { stringValue: $node[\"Parse Courier Status\"].json.rawStatus },
+                timestamp: { timestampValue: new Date($node[\"Parse Courier Status\"].json.timestamp).toISOString() }
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "update-firestore",
+      "name": "Update Firestore Tracking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [700, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://fcm.googleapis.com/fcm/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "key={{ $credentials.fcmServerKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "=/topics/order_{{ $json.orderId }}"
+            },
+            {
+              "name": "notification",
+              "value": "={\"title\":\"Delivery Update\",\"body\":\"{{ $node[\"Map Status Codes\"].json.displayStatus }} - {{ $node[\"Parse Courier Status\"].json.description }}\"}"
+            },
+            {
+              "name": "data",
+              "value": "={\"type\":\"tracking_update\",\"orderId\":\"{{ $json.orderId }}\",\"trackingNumber\":\"{{ $node[\"Parse Courier Status\"].json.trackingNumber }}\",\"status\":\"{{ $node[\"Map Status Codes\"].json.displayStatus }}\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fcm-notify",
+      "name": "FCM Push Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [850, 250],
+      "credentials": {
+        "httpHeaderAuth": "fcm-server-key"
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $node[\"Map Status Codes\"].json.mappedStatus }}",
+              "operation": "isInList",
+              "value2": "4,-1,-2,-3"
+            }
+          ]
+        }
+      },
+      "id": "critical-check",
+      "name": "Is Critical Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [850, 400],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "fromNumber": "+27112345678",
+        "toNumber": "={{ $json.customerPhone }}",
+        "message": "Mthwesi Delivery: Your order {{ $json.orderId }} status update - {{ $node[\"Map Status Codes\"].json.displayStatus }}. {{ $node[\"Parse Courier Status\"].json.description }}",
+        "options": {}
+      },
+      "id": "sms-critical",
+      "name": "SMS Critical Update",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [1000, 400],
+      "credentials": {
+        "twilioApi": "mthwesi-twilio"
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $node[\"Map Status Codes\"].json.mappedStatus }}",
+              "operation": "equal",
+              "value2": 4
+            }
+          ]
+        }
+      },
+      "id": "delivered-check",
+      "name": "Is Delivered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [850, 550],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/orders/{{ $json.orderId }}?updateMask.fieldPaths=status&updateMask.fieldPaths=deliveredAt",
+        "method": "PATCH",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                status: { stringValue: 'delivered' },
+                deliveredAt: { timestampValue: new Date().toISOString() }
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "update-order-status",
+      "name": "Update Order to Delivered",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1000, 550],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "event",
+              "value": "={{ \"tracking_update_\" + $node[\"Map Status Codes\"].json.displayStatus.toLowerCase().replace(/\\s+/g, '_') }}"
+            },
+            {
+              "name": "courier",
+              "value": "={{ $node[\"Parse Courier Status\"].json.courierProvider }}"
+            },
+            {
+              "name": "orderId",
+              "value": "={{ $json.orderId }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "analytics-log",
+      "name": "Log to Analytics",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [700, 100],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Webhook Trigger (Courier Status)": {
+      "main": [
+        [
+          {
+            "node": "Parse Courier Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Courier Status": {
+      "main": [
+        [
+          {
+            "node": "Map Status Codes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Status Codes": {
+      "main": [
+        [
+          {
+            "node": "Update Firestore Tracking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Firestore Tracking": {
+      "main": [
+        [
+          {
+            "node": "FCM Push Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Critical Update?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Delivered?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Critical Update?": {
+      "main": [
+        [
+          {
+            "node": "SMS Critical Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Is Delivered?": {
+      "main": [
+        [
+          {
+            "node": "Update Order to Delivered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "versionId": "1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "tracking-updates",
+  "tags": ["tracking", "couriers", "notifications"]
+}

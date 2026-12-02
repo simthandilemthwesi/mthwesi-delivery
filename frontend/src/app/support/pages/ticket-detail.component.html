@@ -1,0 +1,131 @@
+<div class="space-y-6">
+  <a routerLink="/support/tickets" class="inline-flex items-center gap-1 text-sm text-surface-500 hover:text-surface-700">← Back to tickets</a>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-20"><div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div></div>
+  } @else {
+    @let t = ticket();
+    @if (t) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Chat Area -->
+      <div class="lg:col-span-2 bg-white rounded-xl border border-surface-200 overflow-hidden flex flex-col h-[600px]">
+        <!-- Header -->
+        <div class="p-4 border-b border-surface-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-surface-900">{{ t.subject }}</h2>
+            <p class="text-xs text-surface-500">{{ t.customerName }} • {{ t.createdAt?.toDate?.() | date:'medium' }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="badge {{ getPriorityClass(t.priority) }}">{{ t.priority }}</span>
+            <span class="badge" [class.badge-warning]="t.status === 'open'" [class.badge-info]="t.status === 'answered'" [class.badge-success]="t.status === 'closed'">{{ t.status }}</span>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-3">
+          @for (msg of t.messages; track msg.id) {
+            <div class="flex" [class.justify-end]="msg.sender === 'agent'" [class.justify-start]="msg.sender !== 'agent'">
+              <div class="max-w-[80%] p-3 rounded-xl text-sm" [class.bg-brand-900]="msg.sender === 'agent'" [class.text-white]="msg.sender === 'agent'" [class.bg-surface-100]="msg.sender !== 'agent'">
+                <p class="text-xs font-medium mb-1 opacity-70">{{ msg.senderName }}</p>
+                <p>{{ msg.text }}</p>
+                <p class="text-xs mt-1 opacity-50">{{ msg.timestamp | date:'HH:mm' }}</p>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Smart Reply Suggestions -->
+        @let sr = smartReplies();
+        @if (sr) {
+          <div class="px-4 py-2 border-t border-surface-100 bg-surface-50">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs text-surface-500 font-medium">Smart Reply</span>
+              <span class="text-xs" [class.text-success-600]="sr.confidence > 0.7" [class.text-warning-600]="sr.confidence <= 0.7">
+                {{ (sr.confidence * 100).toFixed(0) }}% confidence
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @if (sr.suggestedReplies?.length) {
+                @for (suggestion of sr.suggestedReplies; track suggestion) {
+                  <button (click)="acceptSmartReply(suggestion)" class="px-3 py-1 text-xs rounded-full border border-brand-300 text-brand-700 hover:bg-brand-50 transition-colors">
+                    {{ suggestion }}
+                  </button>
+                }
+              }
+              @if (sr.escalationNeeded || sr.confidence < 0.5) {
+                <div class="w-full mt-1 p-2 bg-warning-50 border border-warning-200 rounded-lg text-xs text-warning-700">
+                  ⚠️ Low confidence reply — consider escalating or reviewing before sending
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Input -->
+        <div class="border-t border-surface-100 p-3 space-y-2">
+          <div class="flex gap-2">
+            <input type="text" [(ngModel)]="replyText" placeholder="Type your reply... (Ctrl+Enter to send)" class="input flex-1" (keydown.control.enter)="sendMessage()" />
+            <button (click)="getSmartReplies()" [disabled]="loadingSmartReply()" class="px-3 py-2 border border-surface-300 rounded-xl text-sm font-medium text-surface-600 hover:bg-surface-50" title="Get Smart Reply suggestions">
+              @if (loadingSmartReply()) {
+                <div class="w-4 h-4 border-2 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+              } @else {
+                🤖
+              }
+            </button>
+            <button (click)="sendMessage()" [disabled]="sending() || !replyText.trim()" class="btn-primary">
+              @if (sending()) {
+                <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              } @else {
+                Send
+              }
+            </button>
+          </div>
+          <div class="flex gap-2">
+            @if (t.status !== 'closed') {
+              <button (click)="closeTicket()" class="text-xs text-success-600 font-medium hover:text-success-700">Close Ticket</button>
+              <button (click)="escalateTicket()" class="text-xs text-accent-600 font-medium hover:text-accent-700">Escalate</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Context Sidebar -->
+      <div class="lg:col-span-1 space-y-4">
+        <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+          <h3 class="font-semibold text-surface-900">Customer Info</h3>
+          <div class="text-sm space-y-1">
+            <p><span class="text-surface-500">Name:</span> {{ t.customerName }}</p>
+            <p><span class="text-surface-500">Email:</span> {{ t.customerEmail }}</p>
+            <p><span class="text-surface-500">Order:</span> #{{ t.orderId?.slice(0, 8) || 'N/A' }}</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+          <h3 class="font-semibold text-surface-900">Actions</h3>
+          @if (!smartReplies()) {
+            <button (click)="getSmartReplies()" [disabled]="loadingSmartReply()" class="w-full px-3 py-2 border border-surface-300 rounded-xl text-sm font-medium text-surface-700 hover:bg-surface-50">
+              {{ loadingSmartReply() ? 'Loading...' : '🤖 Get Smart Reply' }}
+            </button>
+          }
+          @if (t.status !== 'closed') {
+            <button (click)="closeTicket()" class="w-full px-3 py-2 bg-success-600 text-white rounded-xl text-sm font-medium hover:bg-success-700">✓ Close Ticket</button>
+          }
+          <button (click)="escalateTicket()" class="w-full px-3 py-2 border border-accent-300 text-accent-600 rounded-xl text-sm font-medium hover:bg-accent-50">⬆ Escalate</button>
+        </div>
+
+        <!-- Order Context (placeholder) -->
+        <div class="bg-white rounded-xl border border-surface-200 p-4">
+          <h3 class="font-semibold text-surface-900 mb-3">Order Context</h3>
+          <div class="text-xs text-surface-400 space-y-2">
+            <p>📦 Order #{{ t.orderId?.slice(0, 8) || 'N/A' }}</p>
+            <p>🚗 Driver info would appear here</p>
+            <p>📍 Location tracking would appear here</p>
+            <p>💬 Chat history would appear here</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    } @else {
+    <div class="text-center py-16"><span class="text-4xl">🎫</span><h3 class="text-lg font-semibold text-surface-900 mt-4">Ticket not found</h3><a routerLink="/support/tickets" class="btn-primary mt-4 inline-block">View tickets</a></div>
+  }
+</div>

@@ -1,0 +1,35 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Platform Settings</h1>
+
+  <form (ngSubmit)="save()" class="space-y-4">
+    <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+      <h2 class="text-lg font-semibold text-surface-900">General</h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Platform Name</label><input type="text" [(ngModel)]="settings.platformName" name="platformName" class="input" /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Currency</label><input type="text" [(ngModel)]="settings.currency" name="currency" class="input" disabled /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Support Email</label><input type="email" [(ngModel)]="settings.supportEmail" name="supportEmail" class="input" /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Support Phone</label><input type="tel" [(ngModel)]="settings.supportPhone" name="supportPhone" class="input" /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Timezone</label><input type="text" [(ngModel)]="settings.timezone" name="timezone" class="input" /></div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+      <h2 class="text-lg font-semibold text-surface-900">Commission & Payouts</h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Commission Rate (%)</label><input type="number" [(ngModel)]="settings.commissionRate" name="commissionRate" class="input" /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Min Payout (R)</label><input type="number" [(ngModel)]="settings.minPayout" name="minPayout" class="input" /></div>
+        <div><label class="block text-sm font-medium text-surface-700 mb-1">Max Delivery Radius (km)</label><input type="number" [(ngModel)]="settings.maxDeliveryRadius" name="maxDeliveryRadius" class="input" /></div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+      <h2 class="text-lg font-semibold text-surface-900">Platform Status</h2>
+      <label class="flex items-center justify-between"><span class="text-sm text-surface-700">Maintenance Mode</span><input type="checkbox" [(ngModel)]="settings.maintenanceMode" name="maintenanceMode" class="toggle" /></label>
+      <label class="flex items-center justify-between"><span class="text-sm text-surface-700">Allow New Registrations</span><input type="checkbox" [(ngModel)]="settings.newRegistrations" name="newRegistrations" class="toggle" /></label>
+    </div>
+
+    <button type="submit" [disabled]="saving()" class="btn-primary w-full flex items-center justify-center gap-2">
+      @if (saving()) { <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Saving... } @else { Save Settings }
+    </button>
+  </form>
+</div>

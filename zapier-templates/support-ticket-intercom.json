@@ -1,0 +1,108 @@
+{
+  "name": "New Support Ticket → Intercom Ticket",
+  "description": "Triggers when a new support ticket with status 'open' is created in Firestore and creates an Intercom ticket",
+  "version": "1.0.0",
+  "platform": "zapier",
+  "inputs": {},
+  "params": {
+    "name": "Support Ticket to Intercom"
+  },
+  "trigger": {
+    "key": "firestore_new_document",
+    "name": "New Support Ticket (Open)",
+    "description": "Triggers when a new support ticket document is created with status 'open'",
+    "type": "hook",
+    "apiKey": "firebase_service_account",
+    "params": {
+      "collection": "supportTickets",
+      "event": "create",
+      "projectId": "mthwesidelivery",
+      "firestoreDatabase": "(default)",
+      "filter": {
+        "field": "status",
+        "operator": "==",
+        "value": "open"
+      }
+    },
+    "outputFields": [
+      { "key": "ticketId", "label": "Ticket ID", "type": "string" },
+      { "key": "customerId", "label": "Customer ID", "type": "string" },
+      { "key": "customerName", "label": "Customer Name", "type": "string" },
+      { "key": "customerEmail", "label": "Customer Email", "type": "string" },
+      { "key": "customerPhone", "label": "Customer Phone", "type": "string" },
+      { "key": "subject", "label": "Subject", "type": "string" },
+      { "key": "description", "label": "Description", "type": "string" },
+      { "key": "category", "label": "Category", "type": "string" },
+      { "key": "priority", "label": "Priority", "type": "string" },
+      { "key": "orderId", "label": "Related Order ID", "type": "string" },
+      { "key": "source", "label": "Source", "type": "string" },
+      { "key": "createdAt", "label": "Created At", "type": "datetime" }
+    ],
+    "sample": {
+      "ticketId": "TKT-001",
+      "customerId": "USR-001",
+      "customerName": "Jane Smith",
+      "customerEmail": "jane.smith@example.com",
+      "customerPhone": "+27798765432",
+      "subject": "Delivery delayed beyond ETA",
+      "description": "My order ORD-456 was supposed to arrive by 2pm but it's now 5pm and still hasn't arrived. Tracking shows it's been at the depot since morning.",
+      "category": "delivery_issue",
+      "priority": "high",
+      "orderId": "ORD-456",
+      "source": "in_app",
+      "createdAt": "2025-01-15T17:05:00Z"
+    }
+  },
+  "action": {
+    "key": "intercom_create_ticket",
+    "name": "Create Intercom Ticket",
+    "description": "Creates a new ticket in Intercom with full customer context and support details",
+    "type": "action",
+    "apiKey": "intercom_access_token",
+    "params": {
+      "ticket_type": "support",
+      "title": "{{trigger.subject}}",
+      "description": "{{trigger.description}}",
+      "contact_email": "{{trigger.customerEmail}}",
+      "contact_name": "{{trigger.customerName}}",
+      "custom_attributes": {
+        "ticket_id": "{{trigger.ticketId}}",
+        "customer_id": "{{trigger.customerId}}",
+        "customer_phone": "{{trigger.customerPhone}}",
+        "order_id": "{{trigger.orderId}}",
+        "category": "{{trigger.category}}",
+        "priority": "{{trigger.priority}}",
+        "source": "{{trigger.source}}",
+        "created_in_firestore": "{{trigger.createdAt}}"
+      },
+      "tags": ["firestore_sync", "mthwesi_delivery", "{{trigger.category}}", "priority_{{trigger.priority}}"],
+      "assignee_type": "group",
+      "assignee_group": "Support Team"
+    },
+    "outputFields": [
+      { "key": "id", "label": "Intercom Ticket ID", "type": "string" },
+      { "key": "state", "label": "State", "type": "string" },
+      { "key": "created_at", "label": "Created At", "type": "integer" },
+      { "key": "external_id", "label": "External ID", "type": "string" }
+    ]
+  },
+  "testData": {
+    "trigger": {
+      "ticketId": "TKT-001",
+      "customerId": "USR-001",
+      "customerName": "Jane Smith",
+      "customerEmail": "jane.smith@example.com",
+      "customerPhone": "+27798765432",
+      "subject": "Delivery delayed beyond ETA",
+      "description": "My order ORD-456 was supposed to arrive by 2pm but it's now 5pm and still hasn't arrived.",
+      "category": "delivery_issue",
+      "priority": "high",
+      "orderId": "ORD-456",
+      "source": "in_app",
+      "createdAt": "2025-01-15T17:05:00Z"
+    }
+  },
+  "categories": ["support", "crm"],
+  "owner": "Mthwesi Delivery",
+  "website": "https://mthwesidelivery.co.za"
+}

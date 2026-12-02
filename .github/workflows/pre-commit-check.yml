@@ -1,0 +1,39 @@
+name: Pre-Commit Integrity Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  master-prompt-integrity:
+    name: Master Prompt Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify master prompt is not modified
+        run: |
+          CANONICAL_PROMPT=".github/canonical-master-prompt.md"
+          CURRENT_PROMPT="AGENTS.md"
+
+          if [ ! -f "$CANONICAL_PROMPT" ]; then
+            echo "Canonical prompt not found — storing current as baseline."
+            if [ -f "$CURRENT_PROMPT" ]; then
+              cp "$CURRENT_PROMPT" "$CANONICAL_PROMPT"
+            fi
+            exit 0
+          fi
+
+          if [ -f "$CURRENT_PROMPT" ] && [ -f "$CANONICAL_PROMPT" ]; then
+            if ! diff -q "$CURRENT_PROMPT" "$CANONICAL_PROMPT" > /dev/null 2>&1; then
+              echo "=============================================="
+              echo "FAIL: Master prompt content cannot be modified"
+              echo "=============================================="
+              diff "$CURRENT_PROMPT" "$CANONICAL_PROMPT" || true
+              exit 1
+            fi
+            echo "PASS: Master prompt content matches canonical copy"
+          else
+            echo "WARNING: One or both prompt files missing — skipping diff"
+          fi

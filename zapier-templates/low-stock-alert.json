@@ -1,0 +1,96 @@
+{
+  "name": "Low Stock Alert → Merchant Email",
+  "description": "Triggers when a product's stock level drops below threshold and sends alert email to merchant",
+  "version": "1.0.0",
+  "platform": "zapier",
+  "inputs": {},
+  "params": {
+    "name": "Low Stock Alert"
+  },
+  "trigger": {
+    "key": "firestore_document_update",
+    "name": "Stock Below Threshold",
+    "description": "Triggers when a product document's stock field is updated to a value below the reorderThreshold",
+    "type": "hook",
+    "apiKey": "firebase_service_account",
+    "params": {
+      "collection": "products",
+      "event": "update",
+      "projectId": "mthwesidelivery",
+      "firestoreDatabase": "(default)",
+      "condition": {
+        "type": "field_comparison",
+        "field": "stock",
+        "operator": "<",
+        "valueField": "reorderThreshold"
+      }
+    },
+    "outputFields": [
+      { "key": "productId", "label": "Product ID", "type": "string" },
+      { "key": "productName", "label": "Product Name", "type": "string" },
+      { "key": "description", "label": "Description", "type": "string" },
+      { "key": "category", "label": "Category", "type": "string" },
+      { "key": "stock", "label": "Current Stock", "type": "integer" },
+      { "key": "reorderThreshold", "label": "Reorder Threshold", "type": "integer" },
+      { "key": "reorderQuantity", "label": "Suggested Reorder Qty", "type": "integer" },
+      { "key": "price", "label": "Unit Price", "type": "number" },
+      { "key": "merchantId", "label": "Merchant ID", "type": "string" },
+      { "key": "merchantName", "label": "Merchant Name", "type": "string" },
+      { "key": "merchantEmail", "label": "Merchant Email", "type": "string" },
+      { "key": "sku", "label": "SKU", "type": "string" },
+      { "key": "updatedAt", "label": "Updated At", "type": "datetime" }
+    ],
+    "sample": {
+      "productId": "PRD-001",
+      "productName": "Spicy Chicken Wrap",
+      "description": "Grilled chicken wrap with spicy mayo and fresh veggies",
+      "category": "Food",
+      "stock": 3,
+      "reorderThreshold": 10,
+      "reorderQuantity": 25,
+      "price": 65.00,
+      "merchantId": "MCH-001",
+      "merchantName": "Spice Kitchen",
+      "merchantEmail": "owner@spicekitchen.co.za",
+      "sku": "SK-WRAP-001",
+      "updatedAt": "2025-01-15T16:45:00Z"
+    }
+  },
+  "action": {
+    "key": "email_send_via_gmail",
+    "name": "Send Low Stock Alert Email",
+    "description": "Sends an email notification to the merchant about low stock levels",
+    "type": "action",
+    "apiKey": "gmail_oauth",
+    "params": {
+      "from": "alerts@mthwesidelivery.co.za",
+      "to": "{{trigger.merchantEmail}}",
+      "subject": "⚠️ Low Stock Alert: {{trigger.productName}} ({{trigger.stock}} remaining)",
+      "htmlBody": "<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;color:#333;padding:20px}.header{background:#E63946;color:#fff;padding:20px;text-align:center;border-radius:5px}h1{margin:0;font-size:24px}.alert-box{background:#fff3f3;border:2px solid #E63946;border-radius:5px;padding:20px;margin:20px 0}.detail-row{margin:10px 0;padding:10px 0;border-bottom:1px solid #eee}.label{font-weight:bold;color:#666}.value{font-size:18px;color:#333}.stock-critical{color:#E63946;font-size:28px;font-weight:bold}.button{display:inline-block;background:#E63946;color:#fff;padding:12px 24px;text-decoration:none;border-radius:5px;margin:15px 0}.footer{color:#999;font-size:12px;margin-top:30px;padding-top:15px;border-top:1px solid #ddd}</style></head><body><div class='header'><h1>⚠️ Low Stock Alert</h1></div><div class='alert-box'><p>Dear <strong>{{trigger.merchantName}}</strong>,</p><p>Your product <strong>{{trigger.productName}}</strong> is running low on stock and needs to be replenished.</p><div class='detail-row'><div class='label'>Product</div><div class='value'>{{trigger.productName}} (SKU: {{trigger.sku}})</div></div><div class='detail-row'><div class='label'>Category</div><div class='value'>{{trigger.category}}</div></div><div class='detail-row'><div class='label'>Current Stock</div><div class='stock-critical'>{{trigger.stock}} units</div></div><div class='detail-row'><div class='label'>Reorder Threshold</div><div class='value'>{{trigger.reorderThreshold}} units</div></div><div class='detail-row'><div class='label'>Suggested Reorder</div><div class='value'>{{trigger.reorderQuantity}} units</div></div><div class='detail-row'><div class='label'>Unit Price</div><div class='value'>R{{trigger.price}}</div></div></div><p style='text-align:center'><a href='https://merchant.mthwesidelivery.co.za/products/{{trigger.productId}}/reorder' class='button'>Reorder Now</a></p><p>Or visit your merchant dashboard to manage your inventory.</p><div class='footer'><p>Mthwesi Delivery (Pty) Ltd | Inventory Alert System</p><p>This is an automated alert. Please do not reply directly.</p></div></body></html>"
+    },
+    "outputFields": [
+      { "key": "id", "label": "Email ID", "type": "string" },
+      { "key": "threadId", "label": "Thread ID", "type": "string" }
+    ]
+  },
+  "testData": {
+    "trigger": {
+      "productId": "PRD-001",
+      "productName": "Spicy Chicken Wrap",
+      "description": "Grilled chicken wrap with spicy mayo and fresh veggies",
+      "category": "Food",
+      "stock": 3,
+      "reorderThreshold": 10,
+      "reorderQuantity": 25,
+      "price": 65.00,
+      "merchantId": "MCH-001",
+      "merchantName": "Spice Kitchen",
+      "merchantEmail": "owner@spicekitchen.co.za",
+      "sku": "SK-WRAP-001",
+      "updatedAt": "2025-01-15T16:45:00Z"
+    }
+  },
+  "categories": ["inventory", "alerts"],
+  "owner": "Mthwesi Delivery",
+  "website": "https://mthwesidelivery.co.za"
+}

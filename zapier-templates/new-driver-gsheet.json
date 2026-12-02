@@ -1,0 +1,126 @@
+{
+  "name": "New Approved Driver → Google Sheet",
+  "description": "Triggers when a driver document status changes to 'approved' and adds a row to Google Sheet",
+  "version": "1.0.0",
+  "platform": "zapier",
+  "inputs": {},
+  "params": {
+    "name": "Approved Driver to Sheet"
+  },
+  "trigger": {
+    "key": "firestore_document_update",
+    "name": "Driver Approved",
+    "description": "Triggers when a driver document's status field changes to 'approved'",
+    "type": "hook",
+    "apiKey": "firebase_service_account",
+    "params": {
+      "collection": "drivers",
+      "event": "update",
+      "projectId": "mthwesidelivery",
+      "firestoreDatabase": "(default)",
+      "filter": {
+        "field": "status",
+        "operator": "==",
+        "value": "approved"
+      }
+    },
+    "outputFields": [
+      { "key": "driverId", "label": "Driver ID", "type": "string" },
+      { "key": "name", "label": "Full Name", "type": "string" },
+      { "key": "email", "label": "Email", "type": "string" },
+      { "key": "phone", "label": "Phone Number", "type": "string" },
+      { "key": "idNumber", "label": "ID Number", "type": "string" },
+      { "key": "vehicleType", "label": "Vehicle Type", "type": "string" },
+      { "key": "licensePlate", "label": "License Plate", "type": "string" },
+      { "key": "city", "label": "City", "type": "string" },
+      { "key": "rating", "label": "Rating", "type": "number" },
+      { "key": "approvedAt", "label": "Approved At", "type": "datetime" },
+      { "key": "backgroundCheck", "label": "Background Check Status", "type": "string" },
+      { "key": "bankAccount", "label": "Bank Account", "type": "string" },
+      { "key": "bankName", "label": "Bank Name", "type": "string" }
+    ],
+    "sample": {
+      "driverId": "DRV-001",
+      "name": "Thabo Mokoena",
+      "email": "thabo.m@example.com",
+      "phone": "+27712345678",
+      "idNumber": "9001011234088",
+      "vehicleType": "motorcycle",
+      "licensePlate": "CA 123-456",
+      "city": "Johannesburg",
+      "rating": 5.0,
+      "approvedAt": "2025-01-15T14:00:00Z",
+      "backgroundCheck": "cleared",
+      "bankAccount": "1234567890",
+      "bankName": "Standard Bank"
+    }
+  },
+  "action": {
+    "key": "google_sheets_add_row",
+    "name": "Add Row to Approved Drivers Sheet",
+    "description": "Adds a new row to the Approved Drivers Google Sheet with driver information",
+    "type": "action",
+    "apiKey": "google_sheets_oauth",
+    "params": {
+      "spreadsheetId": "1ABC123DEF456GHI789JKL",
+      "sheetName": "Approved Drivers",
+      "headers": [
+        "Driver ID",
+        "Full Name",
+        "Email",
+        "Phone",
+        "ID Number",
+        "Vehicle Type",
+        "License Plate",
+        "City",
+        "Rating",
+        "Approved Date",
+        "Background Check",
+        "Bank Account",
+        "Bank Name",
+        "Status"
+      ],
+      "row": [
+        "{{trigger.driverId}}",
+        "{{trigger.name}}",
+        "{{trigger.email}}",
+        "{{trigger.phone}}",
+        "{{trigger.idNumber}}",
+        "{{trigger.vehicleType}}",
+        "{{trigger.licensePlate}}",
+        "{{trigger.city}}",
+        "{{trigger.rating}}",
+        "{{trigger.approvedAt}}",
+        "{{trigger.backgroundCheck}}",
+        "{{trigger.bankAccount}}",
+        "{{trigger.bankName}}",
+        "Active"
+      ]
+    },
+    "outputFields": [
+      { "key": "row", "label": "Row Number", "type": "integer" },
+      { "key": "spreadsheetId", "label": "Spreadsheet ID", "type": "string" },
+      { "key": "sheetName", "label": "Sheet Name", "type": "string" }
+    ]
+  },
+  "testData": {
+    "trigger": {
+      "driverId": "DRV-001",
+      "name": "Thabo Mokoena",
+      "email": "thabo.m@example.com",
+      "phone": "+27712345678",
+      "idNumber": "9001011234088",
+      "vehicleType": "motorcycle",
+      "licensePlate": "CA 123-456",
+      "city": "Johannesburg",
+      "rating": 5.0,
+      "approvedAt": "2025-01-15T14:00:00Z",
+      "backgroundCheck": "cleared",
+      "bankAccount": "1234567890",
+      "bankName": "Standard Bank"
+    }
+  },
+  "categories": ["hr", "operations"],
+  "owner": "Mthwesi Delivery",
+  "website": "https://mthwesidelivery.co.za"
+}

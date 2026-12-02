@@ -1,0 +1,345 @@
+{
+  "name": "Monthly Coupon Generation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cron-trigger",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": null,
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "mode": "everyMonth",
+              "hour": 0,
+              "minute": 0
+            }
+          ]
+        }
+      },
+      "id": "cron-config",
+      "name": "Monthly Schedule",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [400, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://mthwesi-worker.yourdomain.workers.dev/coupon/batch-generate",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-API-Key",
+              "value": "={{ $credentials.cloudflareApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "month",
+              "value": "={{ $node[\"Monthly Schedule\"].json[\"month\"] }}"
+            },
+            {
+              "name": "year",
+              "value": "={{ $node[\"Monthly Schedule\"].json[\"year\"] }}"
+            },
+            {
+              "name": "count",
+              "value": 5000
+            },
+            {
+              "name": "discountPercent",
+              "value": 15
+            },
+            {
+              "name": "expiryDays",
+              "value": 30
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "batch-generate",
+      "name": "Batch Generate Coupons",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [550, 300],
+      "credentials": {
+        "httpHeaderAuth": "cloudflare-worker-auth"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/coupons",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ $node[\"Batch Generate Coupons\"].json[\"coupons\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "store-coupons",
+      "name": "Store Coupons in Firestore",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [700, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/campaigns",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                campaignId: $node[\"Batch Generate Coupons\"].json[\"campaignId\"],
+                month: $node[\"Monthly Schedule\"].json[\"month\"],
+                year: $node[\"Monthly Schedule\"].json[\"year\"],
+                couponsGenerated: $node[\"Batch Generate Coupons\"].json[\"count\"],
+                status: 'active',
+                createdAt: new Date().toISOString()
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "create-campaign-doc",
+      "name": "Create Campaign Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [850, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@mthwesidelivery.co.za",
+        "toEmail": "admin@mthwesidelivery.co.za",
+        "subject": "Monthly Coupons Generated - Campaign {{ $node[\"Monthly Schedule\"].json[\"month\"] }}/{{ $node[\"Monthly Schedule\"].json[\"year\"] }}",
+        "text": "Monthly coupon batch has been generated.\n\nCampaign ID: {{ $node[\"Batch Generate Coupons\"].json[\"campaignId\"] }}\nCoupons Generated: {{ $node[\"Batch Generate Coupons\"].json[\"count\"] }}\nDiscount: 15%\nExpiry: 30 days\n\nView campaign: https://admin.mthwesidelivery.co.za/campaigns/{{ $node[\"Batch Generate Coupons\"].json[\"campaignId\"] }}",
+        "options": {}
+      },
+      "id": "email-admin",
+      "name": "Email Admin Notification",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1000, 200],
+      "credentials": {
+        "smtp": "mthwesi-smtp"
+      }
+    },
+    {
+      "parameters": {
+        "channel": "#marketing",
+        "username": "Mthwesi Bot",
+        "text": "🎉 *Monthly Coupons Generated*\n\nCampaign: {{ $node[\"Monthly Schedule\"].json[\"month\"] }}/{{ $node[\"Monthly Schedule\"].json[\"year\"] }}\nCoupons: {{ $node[\"Batch Generate Coupons\"].json[\"count\"] }}\nDiscount: 15% off\nExpiry: 30 days\n\nCheck the campaign dashboard for details.",
+        "sendToChannel": true
+      },
+      "id": "slack-notify",
+      "name": "Slack #marketing Notification",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [1000, 400],
+      "credentials": {
+        "slackApi": "mthwesi-slack-bot"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://fcm.googleapis.com/fcm/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "key={{ $credentials.fcmServerKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "/topics/allUsers"
+            },
+            {
+              "name": "notification",
+              "value": "={\"title\":\"New Coupons Available!\",\"body\":\"Check your app for this month's exclusive delivery coupons. Save 15% on your next delivery!\"}"
+            },
+            {
+              "name": "data",
+              "value": "={\"type\":\"coupon_promotion\",\"campaignId\":\"{{ $node[\"Batch Generate Coupons\"].json[\"campaignId\"] }}\",\"screen\":\"Coupons\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fcm-push",
+      "name": "FCM Push to All Users",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1000, 600],
+      "credentials": {
+        "httpHeaderAuth": "fcm-server-key"
+      }
+    },
+    {
+      "parameters": {
+        "maxTries": 3,
+        "waitBetweenTries": 60000,
+        "waitAlgorithm": "linear",
+        "onError": "continueRegularOutput",
+        "continueOnFail": true
+      },
+      "id": "error-handler",
+      "name": "Error Handler with Retry",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [700, 100],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "Monthly Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monthly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Batch Generate Coupons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Generate Coupons": {
+      "main": [
+        [
+          {
+            "node": "Store Coupons in Firestore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Coupons in Firestore": {
+      "main": [
+        [
+          {
+            "node": "Create Campaign Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Campaign Analytics": {
+      "main": [
+        [
+          {
+            "node": "Email Admin Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack #marketing Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FCM Push to All Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Handler with Retry": {
+      "main": [
+        [
+          {
+            "node": "Batch Generate Coupons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "versionId": "1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "monthly-coupon-generation",
+  "tags": ["coupons", "marketing", "monthly"]
+}

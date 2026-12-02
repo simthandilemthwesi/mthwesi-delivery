@@ -1,0 +1,58 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-surface-900">My Orders</h1>
+  </div>
+
+  <!-- Status Filter -->
+  <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+    @for (status of ['', 'pending', 'confirmed', 'preparing', 'in_transit', 'delivered', 'cancelled']; track status) {
+      <button
+        (click)="statusFilter.set(status)"
+        class="px-3 py-1.5 text-xs font-medium rounded-full border whitespace-nowrap transition-colors"
+        [class.bg-brand-900]="statusFilter() === status"
+        [class.text-white]="statusFilter() === status"
+        [class.border-brand-900]="statusFilter() === status"
+        [class.border-surface-300]="statusFilter() !== status"
+        [class.text-surface-600]="statusFilter() !== status"
+      >
+        {{ status || 'All' | titlecase }}
+      </button>
+    }
+  </div>
+
+  <!-- Orders List -->
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16">
+      <div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  } @else if (filteredOrders().length === 0) {
+    <div class="text-center py-16 bg-white rounded-xl border border-surface-200">
+      <span class="text-4xl">📋</span>
+      <p class="text-sm text-surface-500 mt-4">No orders found</p>
+      <a routerLink="/customer" class="btn-primary mt-4 inline-block">Browse merchants</a>
+    </div>
+  } @else {
+    <div class="space-y-3">
+      @for (order of filteredOrders(); track order.id) {
+        <a [routerLink]="['/customer/order', order.id]" class="block bg-white rounded-xl border border-surface-200 p-4 hover:shadow-soft transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-semibold text-surface-900">{{ order.merchantName }}</h3>
+            <span class="badge {{ getStatusClass(order.status) }}">{{ order.status }}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <div class="text-xs text-surface-500 space-y-0.5">
+              <p>{{ order.items.slice(0, 3).map((i: any) => i.name + ' x' + i.quantity).join(', ') }}{{ order.items.length > 3 ? '...' : '' }}</p>
+              <p>{{ order.createdAt?.toDate?.() | date:'medium' || 'Recent' }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-bold text-surface-900">R{{ order.total }}</p>
+              @if (order.status !== 'cancelled' && order.status !== 'delivered') {
+                <button (click)="$event.preventDefault(); reorder(order)" class="text-xs text-brand-700 hover:text-brand-800 font-medium">Reorder</button>
+              }
+            </div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</div>

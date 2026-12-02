@@ -1,0 +1,111 @@
+<div
+  class="flex gap-4 p-4 bg-white rounded-xl border border-surface-200 hover:shadow-soft transition-all"
+  [class.opacity-50]="!item.isAvailable"
+>
+  <div class="w-20 h-20 rounded-xl bg-surface-100 overflow-hidden flex-shrink-0">
+    <img [src]="item.image || '/assets/images/placeholder.svg'" [alt]="item.name" class="w-full h-full object-cover" />
+  </div>
+
+  <div class="flex-1 min-w-0">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <h4 class="text-sm font-semibold text-surface-900">{{ item.name }}</h4>
+        @if (item.description) {
+          <p class="text-xs text-surface-500 mt-0.5 line-clamp-2">{{ item.description }}</p>
+        }
+      </div>
+      <span class="text-sm font-bold text-surface-900 flex-shrink-0">R{{ item.price }}</span>
+    </div>
+
+    @if (item.dietaryTags?.length) {
+      <div class="flex flex-wrap gap-1 mt-2">
+        @for (tag of item.dietaryTags; track tag) {
+          <span class="px-1.5 py-0.5 bg-surface-100 text-surface-500 text-xs rounded">{{ tag }}</span>
+        }
+      </div>
+    }
+
+    <div class="flex items-center justify-between mt-3">
+      @if (quantity > 0) {
+        <div class="flex items-center gap-2">
+          <button
+            (click)="addToCart.emit(-1)"
+            class="w-8 h-8 rounded-lg bg-surface-100 hover:bg-surface-200 flex items-center justify-center text-surface-600 transition-colors"
+          >
+            −
+          </button>
+          <span class="text-sm font-semibold w-6 text-center">{{ quantity }}</span>
+          <button
+            (click)="addToCart.emit(1)"
+            class="w-8 h-8 rounded-lg bg-brand-900 hover:bg-brand-800 text-white flex items-center justify-center transition-colors"
+          >
+            +
+          </button>
+        </div>
+      } @else {
+        <button
+          (click)="addToCart.emit(1)"
+          [disabled]="!item.isAvailable"
+          class="px-4 py-1.5 bg-brand-900 hover:bg-brand-800 disabled:bg-surface-300 text-white text-xs font-medium rounded-lg transition-colors"
+        >
+          Add
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Customizations Modal -->
+@if (showModal()) {
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" (click)="showModal.set(false)">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-surface-900">{{ item.name }}</h3>
+        <button (click)="showModal.set(false)" class="text-surface-400 hover:text-surface-600">✕</button>
+      </div>
+
+      @if (item.options?.length) {
+        @for (option of item.options; track option.name) {
+          <div>
+            <label class="text-sm font-medium text-surface-700">{{ option.name }}</label>
+            <div class="mt-1 space-y-1">
+              @for (choice of option.choices; track choice.name) {
+                <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-50 cursor-pointer">
+                  <input
+                    type="radio"
+                    [name]="option.name"
+                    [value]="choice.name"
+                    (change)="selectedOptions[option.name] = choice.name"
+                    class="text-brand-900"
+                  />
+                  <span class="text-sm text-surface-700">{{ choice.name }}</span>
+                  @if (choice.price > 0) {
+                    <span class="text-xs text-surface-400 ml-auto">+R{{ choice.price }}</span>
+                  }
+                </label>
+              }
+            </div>
+          </div>
+        }
+      }
+
+      <div>
+        <label class="text-sm font-medium text-surface-700">Special instructions</label>
+        <textarea
+          [(ngModel)]="notes"
+          placeholder="Any special requests..."
+          class="input mt-1 h-20 resize-none"
+        ></textarea>
+      </div>
+
+      <div class="flex gap-3">
+        <button (click)="showModal.set(false)" class="flex-1 px-4 py-2.5 border border-surface-300 rounded-xl text-sm font-medium text-surface-700">
+          Cancel
+        </button>
+        <button (click)="addToCart.emit(1); showModal.set(false)" class="flex-1 btn-primary">
+          Add to cart — R{{ item.price }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

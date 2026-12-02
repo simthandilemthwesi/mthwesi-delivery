@@ -1,0 +1,64 @@
+@if (viewMode === 'list') {
+  <a
+    [routerLink]="['/customer/merchant', merchant.id]"
+    class="flex items-center gap-4 bg-white rounded-xl border border-surface-200 p-4 hover:shadow-soft transition-all group"
+  >
+    <div class="w-20 h-20 rounded-xl bg-surface-100 overflow-hidden flex-shrink-0">
+      <img [src]="merchant.image || '/assets/images/placeholder.svg'" [alt]="merchant.name" class="w-full h-full object-cover" />
+    </div>
+    <div class="flex-1 min-w-0">
+      <h3 class="text-sm font-semibold text-surface-900 truncate">{{ merchant.name }}</h3>
+      @if (merchant.categories.length) {
+        <p class="text-xs text-surface-500 truncate mt-0.5">{{ merchant.categories.join(', ') }}</p>
+      }
+      <div class="flex items-center gap-3 mt-1.5">
+        <span class="text-xs flex items-center gap-1 text-surface-600">⭐ {{ merchant.rating }}</span>
+        <span class="text-xs text-surface-400">•</span>
+        <span class="text-xs text-surface-600">{{ merchant.deliveryTime }}</span>
+        <span class="text-xs text-surface-400">•</span>
+        @if (merchant.deliveryFee === 0) {
+          <span class="text-xs text-success-600 font-medium">Free</span>
+        } @else {
+          <span class="text-xs text-surface-600">R{{ merchant.deliveryFee }}</span>
+        }
+      </div>
+    </div>
+    @if (!merchant.isOpen) {
+      <span class="text-xs text-danger-600 font-medium flex-shrink-0">Closed</span>
+    }
+    <span class="text-surface-300 group-hover:text-brand-900 transition-colors">→</span>
+  </a>
+} @else {
+  <a
+    [routerLink]="['/customer/merchant', merchant.id]"
+    class="group bg-white rounded-xl border border-surface-200 overflow-hidden hover:shadow-soft transition-all"
+  >
+    <div class="aspect-[4/3] bg-surface-100 overflow-hidden relative">
+      <img [src]="merchant.image || '/assets/images/placeholder.svg'" [alt]="merchant.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+      @if (!merchant.isOpen) {
+        <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
+          <span class="text-white font-semibold text-sm">Currently Closed</span>
+        </div>
+      }
+    </div>
+    <div class="p-3">
+      <h3 class="text-sm font-semibold text-surface-900 truncate">{{ merchant.name }}</h3>
+      @if (merchant.categories.length) {
+        <p class="text-xs text-surface-500 truncate mt-0.5">{{ merchant.categories.slice(0, 2).join(', ') }}</p>
+      }
+      <div class="flex items-center justify-between mt-2">
+        <div class="flex items-center gap-1">
+          <span class="text-xs font-medium text-surface-700">⭐ {{ merchant.rating }}</span>
+        </div>
+        <span class="text-xs text-surface-500">{{ merchant.deliveryTime }}</span>
+      </div>
+      <div class="mt-1">
+        @if (merchant.deliveryFee === 0) {
+          <span class="text-xs text-success-600 font-medium">Free delivery</span>
+        } @else {
+          <span class="text-xs text-surface-500">R{{ merchant.deliveryFee }} delivery</span>
+        }
+      </div>
+    </div>
+  </a>
+}

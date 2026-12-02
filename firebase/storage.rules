@@ -1,0 +1,122 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && firestore.exists(/databases/(default)/documents/users/(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isMerchant(merchantId) {
+      return isAuthenticated()
+        && firestore.exists(/databases/(default)/documents/users/(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/(request.auth.uid)).data.role == 'merchant';
+    }
+
+    function isDriver() {
+      return isAuthenticated()
+        && firestore.exists(/databases/(default)/documents/users/(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/(request.auth.uid)).data.role == 'driver';
+    }
+
+    // User profile photos
+    // /users/{userId}/profile.jpg
+    match /users/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isOwner(userId) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+
+      // Validate image type and size (max 2MB)
+      allow create: if request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Driver documents
+    // /drivers/{driverId}/{document}
+    match /drivers/{driverId}/{documentName} {
+      allow read: if isOwner(driverId) || isAdmin() || isDriver();
+      allow write: if isOwner(driverId) || isAdmin();
+      allow delete: if isAdmin();
+
+      // Validate document type (PDF or image)
+      allow create: if request.resource.size < 10 * 1024 * 1024
+        && (request.resource.contentType.matches('application/pdf')
+          || request.resource.contentType.matches('image/.*'));
+
+      // Driver license photos - only admins can read
+      match /license/{fileName} {
+        allow read: if isAdmin();
+      }
+    }
+
+    // Menu item images
+    // /merchants/{merchantId}/menu/{itemId}
+    match /merchants/{merchantId}/menu/{fileName} {
+      allow read: if true;
+      allow write: if isMerchant(merchantId) || isAdmin();
+      allow delete: if isMerchant(merchantId) || isAdmin();
+
+      // Validate image type and size (max 5MB)
+      allow create: if request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Merchant logo/cover images
+    match /merchants/{merchantId}/{fileName} {
+      allow read: if true;
+      allow write: if isMerchant(merchantId) || isAdmin();
+      allow delete: if isMerchant(merchantId) || isAdmin();
+
+      allow create: if request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Invoice PDFs
+    // /invoices/{orderId}.pdf
+    match /invoices/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+      allow delete: if false;
+
+      allow create: if request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
+
+    // Proof of delivery images
+    // /deliveries/{deliveryId}/pod.jpg
+    match /deliveries/{deliveryId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isDriver() || isAdmin();
+      allow delete: if false;
+
+      // Validate image type and size (max 10MB)
+      allow create: if request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Support attachments
+    // /support/{ticketId}/{fileName}
+    match /support/{ticketId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+      allow delete: if isAdmin();
+
+      allow create: if request.resource.size < 10 * 1024 * 1024;
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,140 @@
+<div class="space-y-8">
+  <!-- Hero Categories -->
+  <section>
+    <h2 class="text-lg font-semibold text-surface-900 mb-4">What would you like?</h2>
+    <div class="grid grid-cols-4 gap-4">
+      <button (click)="navigateToBrowse('food')" class="flex flex-col items-center gap-2 p-4 bg-white rounded-xl border border-surface-200 hover:border-brand-900 hover:shadow-soft transition-all">
+        <span class="text-3xl">🍔</span>
+        <span class="text-sm font-medium text-surface-700">Food</span>
+      </button>
+      <button (click)="navigateToBrowse('grocery')" class="flex flex-col items-center gap-2 p-4 bg-white rounded-xl border border-surface-200 hover:border-brand-900 hover:shadow-soft transition-all">
+        <span class="text-3xl">🛒</span>
+        <span class="text-sm font-medium text-surface-700">Grocery</span>
+      </button>
+      <button (click)="navigateToBrowse('retail')" class="flex flex-col items-center gap-2 p-4 bg-white rounded-xl border border-surface-200 hover:border-brand-900 hover:shadow-soft transition-all">
+        <span class="text-3xl">👕</span>
+        <span class="text-sm font-medium text-surface-700">Retail</span>
+      </button>
+      <button class="flex flex-col items-center gap-2 p-4 bg-white rounded-xl border border-surface-200 hover:border-brand-900 hover:shadow-soft transition-all">
+        <span class="text-3xl">📦</span>
+        <span class="text-sm font-medium text-surface-700">Parcel</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Recommended Merchants -->
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-surface-900">Recommended for you</h2>
+      <a routerLink="/customer/browse/all" class="text-sm text-brand-700 hover:text-brand-800 font-medium">See all</a>
+    </div>
+    @if (loading()) {
+      <div class="flex items-center justify-center py-12">
+        <div class="w-8 h-8 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    } @else {
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        @for (merchant of recommendedMerchants(); track merchant.id) {
+          <a [routerLink]="['/customer/merchant', merchant.id]" class="group bg-white rounded-xl border border-surface-200 overflow-hidden hover:shadow-soft transition-all">
+            <div class="aspect-square bg-surface-100 overflow-hidden">
+              <img [src]="merchant.image || '/assets/images/placeholder.svg'" [alt]="merchant.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            </div>
+            <div class="p-3">
+              <h3 class="text-sm font-semibold text-surface-900 truncate">{{ merchant.name }}</h3>
+              <div class="flex items-center gap-2 mt-1 text-xs text-surface-500">
+                <span class="flex items-center gap-1">⭐ {{ merchant.rating }}</span>
+                <span>•</span>
+                <span>{{ merchant.deliveryTime }}</span>
+              </div>
+              @if (merchant.deliveryFee === 0) {
+                <span class="text-xs text-success-600 font-medium">Free delivery</span>
+              } @else {
+                <span class="text-xs text-surface-500">R{{ merchant.deliveryFee }} delivery</span>
+              }
+            </div>
+          </a>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Coupon Carousel -->
+  <section class="bg-gradient-to-r from-brand-900 to-brand-700 rounded-2xl p-6 text-white">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold">Special offers</h2>
+      <a routerLink="/customer/vouchers" class="text-sm text-white/80 hover:text-white underline">View all</a>
+    </div>
+    <div class="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+      <div class="flex-shrink-0 w-64 bg-white/10 rounded-xl p-4 backdrop-blur-sm">
+        <p class="text-2xl font-bold">20% OFF</p>
+        <p class="text-sm text-white/80 mt-1">On your first food order</p>
+        <p class="text-xs text-white/60 mt-2">Code: WELCOME20</p>
+      </div>
+      <div class="flex-shrink-0 w-64 bg-white/10 rounded-xl p-4 backdrop-blur-sm">
+        <p class="text-2xl font-bold">R50 OFF</p>
+        <p class="text-sm text-white/80 mt-1">On grocery orders over R300</p>
+        <p class="text-xs text-white/60 mt-2">Code: GROCERY50</p>
+      </div>
+      <div class="flex-shrink-0 w-64 bg-white/10 rounded-xl p-4 backdrop-blur-sm">
+        <p class="text-2xl font-bold">Free Delivery</p>
+        <p class="text-sm text-white/80 mt-1">On all retail orders</p>
+        <p class="text-xs text-white/60 mt-2">Code: FREERETAIL</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gift Voucher CTA -->
+  <section class="bg-accent-50 border border-accent-200 rounded-2xl p-6 flex items-center justify-between">
+    <div>
+      <h2 class="text-lg font-semibold text-surface-900">Gift a voucher</h2>
+      <p class="text-sm text-surface-500 mt-1">Send a digital gift voucher to friends and family</p>
+      <a routerLink="/customer/vouchers" class="inline-block mt-3 btn-primary">Buy a Voucher</a>
+    </div>
+    <span class="text-5xl">🎁</span>
+  </section>
+
+  <!-- Recent Orders -->
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-surface-900">Recent orders</h2>
+      <a routerLink="/customer/orders" class="text-sm text-brand-700 hover:text-brand-800 font-medium">View all</a>
+    </div>
+    @if (recentOrders().length === 0) {
+      <div class="text-center py-12 bg-white rounded-xl border border-surface-200">
+        <span class="text-3xl">📭</span>
+        <p class="text-sm text-surface-500 mt-2">No orders yet</p>
+        <a routerLink="/customer/browse/all" class="btn-primary mt-4 inline-block">Order now</a>
+      </div>
+    } @else {
+      <div class="bg-white rounded-xl border border-surface-200 divide-y divide-surface-100">
+        @for (order of recentOrders(); track order.id) {
+          <a [routerLink]="['/customer/order', order.id]" class="flex items-center justify-between p-4 hover:bg-surface-50 transition-colors">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-surface-100 flex items-center justify-center">
+                <span class="text-lg">📋</span>
+              </div>
+              <div>
+                <p class="text-sm font-medium text-surface-900">{{ order.merchantName }}</p>
+                <p class="text-xs text-surface-500">{{ order.createdAt?.toDate?.() | date:'medium' || 'Recent' }}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-semibold text-surface-900">R{{ order.total }}</p>
+              <span class="badge {{ getStatusClass(order.status) }}">{{ order.status }}</span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Active Delivery Map -->
+  @if (false) {<section class="bg-white rounded-xl border border-surface-200 overflow-hidden">
+    <div class="p-4 border-b border-surface-100">
+      <h2 class="text-lg font-semibold text-surface-900">Active deliveries</h2>
+    </div>
+    <div class="h-48 bg-surface-100 flex items-center justify-center text-surface-400 text-sm">
+      Map placeholder — Active delivery tracking will appear here
+    </div>
+  </section>}
+</div>

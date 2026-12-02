@@ -1,0 +1,96 @@
+{
+  "name": "New Invoice → Email via Gmail",
+  "description": "Triggers when a new invoice document is created in Firestore and sends it via Gmail with PDF link",
+  "version": "1.0.0",
+  "platform": "zapier",
+  "inputs": {},
+  "params": {
+    "name": "Invoice Email via Gmail"
+  },
+  "trigger": {
+    "key": "firestore_new_document",
+    "name": "New Invoice Document",
+    "description": "Triggers when a new invoice document is created in the Firestore invoices collection",
+    "type": "hook",
+    "apiKey": "firebase_service_account",
+    "params": {
+      "collection": "invoices",
+      "event": "create",
+      "projectId": "mthwesidelivery",
+      "firestoreDatabase": "(default)"
+    },
+    "outputFields": [
+      { "key": "invoiceNumber", "label": "Invoice Number", "type": "string" },
+      { "key": "orderId", "label": "Order ID", "type": "string" },
+      { "key": "customerId", "label": "Customer ID", "type": "string" },
+      { "key": "customerName", "label": "Customer Name", "type": "string" },
+      { "key": "customerEmail", "label": "Customer Email", "type": "string" },
+      { "key": "issueDate", "label": "Issue Date", "type": "string" },
+      { "key": "dueDate", "label": "Due Date", "type": "string" },
+      { "key": "subtotal", "label": "Subtotal", "type": "number" },
+      { "key": "deliveryFee", "label": "Delivery Fee", "type": "number" },
+      { "key": "vat", "label": "VAT", "type": "number" },
+      { "key": "total", "label": "Total", "type": "number" },
+      { "key": "pdfUrl", "label": "PDF URL", "type": "string" },
+      { "key": "status", "label": "Status", "type": "string" },
+      { "key": "createdAt", "label": "Created At", "type": "datetime" }
+    ],
+    "sample": {
+      "invoiceNumber": "INV-ORD001-20250115",
+      "orderId": "ORD-001",
+      "customerId": "USR-001",
+      "customerName": "John Doe",
+      "customerEmail": "john.doe@example.com",
+      "issueDate": "2025-01-15",
+      "dueDate": "2025-01-22",
+      "subtotal": 150.00,
+      "deliveryFee": 35.00,
+      "vat": 27.75,
+      "total": 212.75,
+      "pdfUrl": "https://firebasestorage.googleapis.com/v0/b/mthwesidelivery.appspot.com/o/invoices%2FINV-ORD001-20250115.pdf?alt=media",
+      "status": "generated",
+      "createdAt": "2025-01-15T10:30:00Z"
+    }
+  },
+  "action": {
+    "key": "gmail_send_email",
+    "name": "Send Invoice Email via Gmail",
+    "description": "Sends an HTML email via Gmail with the invoice details and a link to the PDF",
+    "type": "action",
+    "apiKey": "gmail_oauth",
+    "params": {
+      "from": "invoices@mthwesidelivery.co.za",
+      "to": "{{trigger.customerEmail}}",
+      "cc": "accounts@mthwesidelivery.co.za",
+      "subject": "Invoice #{{trigger.invoiceNumber}} from Mthwesi Delivery",
+      "htmlBody": "<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;color:#333;padding:20px}.header{color:#E63946;border-bottom:2px solid #E63946;padding-bottom:10px}.details{background:#f9f9f9;padding:15px;border-radius:5px;margin:15px 0}.total{font-size:24px;color:#E63946;font-weight:bold}.button{display:inline-block;background:#E63946;color:#fff;padding:12px 24px;text-decoration:none;border-radius:5px;margin:15px 0}.footer{color:#999;font-size:12px;margin-top:20px;border-top:1px solid #ddd;padding-top:10px}</style></head><body><div class='header'><h1>Mthwesi Delivery</h1><h2>Invoice #{{trigger.invoiceNumber}}</h2></div><p>Dear <strong>{{trigger.customerName}}</strong>,</p><p>Thank you for your recent delivery order. Please find your invoice details below.</p><div class='details'><table><tr><td><strong>Invoice #:</strong></td><td>{{trigger.invoiceNumber}}</td></tr><tr><td><strong>Order #:</strong></td><td>{{trigger.orderId}}</td></tr><tr><td><strong>Issue Date:</strong></td><td>{{trigger.issueDate}}</td></tr><tr><td><strong>Due Date:</strong></td><td>{{trigger.dueDate}}</td></tr><tr><td><strong>Subtotal:</strong></td><td>R{{trigger.subtotal}}</td></tr><tr><td><strong>Delivery Fee:</strong></td><td>R{{trigger.deliveryFee}}</td></tr><tr><td><strong>VAT (15%):</strong></td><td>R{{trigger.vat}}</td></tr><tr><td><strong>Total Due:</strong></td><td class='total'>R{{trigger.total}}</td></tr></table></div><p><a href='{{trigger.pdfUrl}}' class='button'>Download PDF Invoice</a></p><p>If the button does not work, copy this link into your browser:<br/><small>{{trigger.pdfUrl}}</small></p><p>Payment is due within 7 days. If you have any questions, please reply to this email or contact our support team.</p><div class='footer'><p>Mthwesi Delivery (Pty) Ltd | 123 Maude Street, Sandton, Johannesburg, 2196</p><p>info@mthwesidelivery.co.za | +27 11 234 5678 | www.mthwesidelivery.co.za</p></div></body></html>",
+      "attachments": []
+    },
+    "outputFields": [
+      { "key": "id", "label": "Email ID", "type": "string" },
+      { "key": "threadId", "label": "Thread ID", "type": "string" },
+      { "key": "labelIds", "label": "Labels", "type": "string" }
+    ]
+  },
+  "testData": {
+    "trigger": {
+      "invoiceNumber": "INV-ORD001-20250115",
+      "orderId": "ORD-001",
+      "customerId": "USR-001",
+      "customerName": "John Doe",
+      "customerEmail": "john.doe@example.com",
+      "issueDate": "2025-01-15",
+      "dueDate": "2025-01-22",
+      "subtotal": 150.00,
+      "deliveryFee": 35.00,
+      "vat": 27.75,
+      "total": 212.75,
+      "pdfUrl": "https://firebasestorage.googleapis.com/v0/b/mthwesidelivery.appspot.com/o/invoices%2FINV-ORD001-20250115.pdf?alt=media",
+      "status": "generated",
+      "createdAt": "2025-01-15T10:30:00Z"
+    }
+  },
+  "categories": ["invoicing", "email"],
+  "owner": "Mthwesi Delivery",
+  "website": "https://mthwesidelivery.co.za"
+}

@@ -1,0 +1,111 @@
+name: Scheduled Coupon Generation
+
+on:
+  schedule:
+    # Run at 02:00 UTC on the 1st of every month
+    - cron: '0 2 1 * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'Number of coupons to generate'
+        required: true
+        default: '200'
+        type: string
+      prefix:
+        description: 'Coupon code prefix'
+        required: false
+        default: 'MTH'
+        type: string
+      method:
+        description: 'Generation method'
+        required: true
+        default: 'cloudflare'
+        type: choice
+        options:
+          - cloudflare
+          - firebase
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  generate-coupons-cloudflare:
+    name: Generate via Cloudflare Worker
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'schedule' || inputs.method == 'cloudflare' }}
+    steps:
+      - name: Generate batch via Cloudflare Worker
+        run: |
+          COUNT="${{ github.event_name == 'schedule' && '500' || inputs.count }}"
+          PREFIX="${{ github.event_name == 'schedule' && 'MTH' || inputs.prefix }}"
+
+          RESPONSE=$(curl -s -X POST "${{ secrets.CLOUDFLARE_COUPON_WORKER_URL }}/coupon/batch-generate" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_WORKER_API_KEY }}" \
+            -d "{
+              \"count\": ${COUNT},
+              \"prefix\": \"${PREFIX}\",
+              \"type\": \"percentage\",
+              \"value\": 15,
+              \"usageLimit\": 100,
+              \"validUntil\": \"$(date -d '+90 days' -u +%Y-%m-%dT%H:%M:%S.000Z)\"
+            }")
+
+          echo "Response: $RESPONSE"
+          SUCCESS=$(echo "$RESPONSE" | jq -r '.success')
+          if [ "$SUCCESS" != "true" ]; then
+            echo "Failed to generate coupons"
+            exit 1
+          fi
+
+      - name: Notify on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              ...context.repo,
+              title: '⚠️ Scheduled coupon generation failed',
+              body: 'The monthly scheduled coupon batch generation via Cloudflare Worker has failed.\n\nPlease investigate and retry manually.',
+              labels: ['ops', 'automation-failure'],
+            });
+
+  generate-coupons-firebase:
+    name: Generate via Firebase Function
+    runs-on: ubuntu-latest
+    if: ${{ inputs.method == 'firebase' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Call coupon generation function
+        run: |
+          COUNT="${{ inputs.count }}"
+          firebase functions:call generateMonthlyCoupons \
+            --data "{\"count\": ${COUNT}, \"prefix\": \"${{ inputs.prefix }}\"}" \
+            --token "${{ secrets.FIREBASE_TOKEN }}"
+
+      - name: Notify on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              ...context.repo,
+              title: '⚠️ Firebase coupon generation failed',
+              body: 'The monthly coupon batch generation via Firebase Function has failed.\n\nPlease investigate and retry manually.',
+              labels: ['ops', 'automation-failure'],
+            });

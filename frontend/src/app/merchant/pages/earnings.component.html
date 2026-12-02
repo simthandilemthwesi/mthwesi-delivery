@@ -1,0 +1,59 @@
+<div class="space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Earnings</h1>
+
+  <!-- Total Revenue -->
+  <div class="bg-gradient-to-br from-brand-900 to-brand-700 rounded-2xl p-6 text-white">
+    <p class="text-sm text-white/70">Total Revenue</p>
+    <p class="text-4xl font-bold mt-1">R{{ totalRevenue() }}</p>
+  </div>
+
+  <!-- View Toggle -->
+  <div class="flex gap-2 bg-white rounded-xl border border-surface-200 p-1.5">
+    @for (view of [{key: 'daily', label: 'Daily'}, {key: 'weekly', label: 'Weekly'}, {key: 'monthly', label: 'Monthly'}]; track view.key) {
+      <button
+        (click)="viewMode.set(view.key as any)"
+        class="flex-1 py-2 text-sm font-medium rounded-lg transition-all"
+        [class.bg-brand-900]="viewMode() === view.key"
+        [class.text-white]="viewMode() === view.key"
+        [class.text-surface-500]="viewMode() !== view.key"
+      >
+        {{ view.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Chart placeholder -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6">
+    <div class="h-48 bg-surface-50 rounded-xl flex items-center justify-center text-surface-400 text-sm">
+      📊 Revenue chart ({{ viewMode() }})
+    </div>
+  </div>
+
+  <!-- Payout History -->
+  <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+    <h2 class="text-lg font-semibold text-surface-900">Payout History</h2>
+
+    @if (loading()) {
+      <div class="flex items-center justify-center py-8">
+        <div class="w-8 h-8 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    } @else if (payouts().length === 0) {
+      <p class="text-sm text-surface-400 text-center py-8">No payouts yet</p>
+    } @else {
+      <div class="divide-y divide-surface-100">
+        @for (payout of payouts(); track payout.id) {
+          <div class="flex items-center justify-between py-3">
+            <div>
+              <p class="text-sm font-medium text-surface-900">{{ payout.period }}</p>
+              <p class="text-xs text-surface-400">{{ payout.createdAt?.toDate?.() | date:'medium' }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-bold text-surface-900">R{{ payout.amount }}</p>
+              <span class="badge {{ getStatusClass(payout.status) }}">{{ payout.status }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

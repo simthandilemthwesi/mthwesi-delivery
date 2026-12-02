@@ -1,0 +1,172 @@
+version: "3.1"
+
+intents:
+  - greeting
+  - goodbye
+  - thanks
+  - order_status
+  - order_cancel
+  - delivery_eta
+  - delivery_issue
+  - payment_refund
+  - payment_failed
+  - support_human
+  - affirm
+  - deny
+  - bot_challenge
+
+entities:
+  - order_id
+  - delivery_id
+  - amount
+  - issue_type
+  - date
+
+slots:
+  order_id:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: order_id
+        conditions:
+          - active_loop: order_status_form
+  delivery_id:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: delivery_id
+  amount:
+    type: float
+    mappings:
+      - type: from_entity
+        entity: amount
+  issue_type:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: issue_type
+  requested_order_id:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: order_id
+  confirmation:
+    type: bool
+    mappings:
+      - type: custom
+  ticket_created:
+    type: bool
+    initial_value: false
+    mappings:
+      - type: custom
+  escalated:
+    type: bool
+    initial_value: false
+    mappings:
+      - type: custom
+  confidence:
+    type: float
+    mappings:
+      - type: custom
+
+responses:
+  utter_greet:
+  - text: "Hello! Welcome to Mthwesi Delivery support. How can I help you today?"
+  - text: "Hi there! How can I assist you with your delivery today?"
+  - text: "Hey! I'm Mthwesi's virtual assistant. What can I help you with?"
+
+  utter_goodbye:
+  - text: "Goodbye! Thank you for using Mthwesi Delivery."
+  - text: "Take care! Reach out anytime you need help."
+  - text: "Have a great day! 🚚"
+
+  utter_thanks:
+  - text: "You're welcome! Happy to help."
+  - text: "My pleasure! Is there anything else?"
+  - text: "Glad I could help!"
+
+  utter_ask_order_id:
+  - text: "Please provide your order ID so I can look into that."
+  - text: "Could you share your order ID?"
+
+  utter_ask_cancel_reason:
+  - text: "May I ask why you'd like to cancel this order?"
+
+  utter_confirm_cancel:
+  - text: "Are you sure you want to cancel order {order_id}?"
+  - text: "Please confirm cancellation of order {order_id}."
+
+  utter_cancel_denied:
+  - text: "No problem, I'll leave the order as is. Is there anything else?"
+
+  utter_order_cancelled:
+  - text: "Order {order_id} has been cancelled successfully. A confirmation has been sent to your email."
+  - text: "Your order {order_id} is now cancelled. Refunds will be processed within 3-5 business days."
+
+  utter_order_status:
+  - text: "Order {order_id} is currently: {status}. Estimated delivery: {eta}."
+
+  utter_delivery_eta:
+  - text: "Your delivery for order {order_id} is estimated to arrive at {eta}."
+  - text: "Your package is on its way! Estimated arrival: {eta}."
+
+  utter_delivery_issue_logged:
+  - text: "I've logged your delivery issue. A support agent will review it and get back to you within 2 hours."
+  - text: "Thank you for reporting this. Ticket {ticket_id} has been created for your delivery issue."
+
+  utter_refund_info:
+  - text: "I can help with a refund for order {order_id}. Refunds typically take 3-5 business days to reflect."
+  - text: "Let me start the refund process for order {order_id}."
+
+  utter_refund_initiated:
+  - text: "Your refund for order {order_id} of R{amount} has been initiated. You'll receive confirmation via email."
+
+  utter_payment_failed_help:
+  - text: "I see your payment didn't go through. Here are common solutions:"
+  - text: "Payment issues can happen. Let me help you resolve this."
+
+  utter_escalate:
+  - text: "I'm connecting you with a human agent now. Please hold on."
+  - text: "Let me transfer you to one of our support team members."
+
+  utter_escalate_confirmed:
+  - text: "Ticket {ticket_id} created. A support agent will be with you shortly. We'll contact you via email and SMS."
+
+  utter_iamabot:
+  - text: "I am a bot, powered by Mthwesi Delivery's Smart Reply system."
+
+  utter_default:
+  - text: "I'm sorry, I didn't quite understand that. Could you rephrase?"
+  - text: "I'm not sure how to help with that. You can ask about order status, delivery, payments, or ask to speak to a human."
+
+  utter_low_confidence:
+  - text: "I'm not entirely sure about this. Let me draft a response for our team to review."
+  - text: "Let me double-check with a human agent on this one."
+
+actions:
+  - action_check_order_status
+  - action_get_delivery_eta
+  - action_escalate_to_human
+  - action_process_refund
+  - action_cancel_order
+  - action_handle_delivery_issue
+  - action_handle_payment_failed
+  - action_draft_response
+
+forms:
+  order_status_form:
+    required_slots:
+      - order_id
+  cancel_order_form:
+    required_slots:
+      - order_id
+  delivery_issue_form:
+    required_slots:
+      - order_id
+  refund_form:
+    required_slots:
+      - order_id
+
+session_config:
+  session_expiration_time: 60
+  carry_over_slots_to_new_session: true

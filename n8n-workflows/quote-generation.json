@@ -1,0 +1,601 @@
+{
+  "name": "Quote Generation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "quote-generate",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "quote-generate",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "pickupAddress",
+              "value": "={{ $json.pickup.address }}"
+            },
+            {
+              "name": "pickupLat",
+              "value": "={{ $json.pickup.lat }}"
+            },
+            {
+              "name": "pickupLng",
+              "value": "={{ $json.pickup.lng }}"
+            },
+            {
+              "name": "dropoffAddress",
+              "value": "={{ $json.dropoff.address }}"
+            },
+            {
+              "name": "dropoffLat",
+              "value": "={{ $json.dropoff.lat }}"
+            },
+            {
+              "name": "dropoffLng",
+              "value": "={{ $json.dropoff.lng }}"
+            },
+            {
+              "name": "weight",
+              "value": "={{ $json.parcel.weight }}"
+            },
+            {
+              "name": "dimensions",
+              "value": "={{ JSON.stringify($json.parcel.dimensions) }}"
+            },
+            {
+              "name": "customerId",
+              "value": "={{ $json.customerId }}"
+            },
+            {
+              "name": "customerName",
+              "value": "={{ $json.customerName }}"
+            },
+            {
+              "name": "customerEmail",
+              "value": "={{ $json.customerEmail }}"
+            },
+            {
+              "name": "customerPhone",
+              "value": "={{ $json.customerPhone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-quote-data",
+      "name": "Extract Quote Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "=https://router.project-osrm.org/route/v1/driving/{{ $node[\"Extract Quote Request\"].json.pickupLng }},{{ $node[\"Extract Quote Request\"].json.pickupLat }};{{ $node[\"Extract Quote Request\"].json.dropoffLng }},{{ $node[\"Extract Quote Request\"].json.dropoffLat }}?overview=false",
+        "method": "GET",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "osrm-distance",
+      "name": "Calculate Distance (OSRM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [550, 200],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://api.thecourierguy.co.za/v1/quote",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-API-Key",
+              "value": "={{ $credentials.courierGuyApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "pickup_postal_code",
+              "value": "={{ $node[\"Extract Quote Request\"].json.pickupAddress.postalCode }}"
+            },
+            {
+              "name": "delivery_postal_code",
+              "value": "={{ $node[\"Extract Quote Request\"].json.dropoffAddress.postalCode }}"
+            },
+            {
+              "name": "weight",
+              "value": "={{ $node[\"Extract Quote Request\"].json.weight }}"
+            },
+            {
+              "name": "length",
+              "value": "={{ JSON.parse($node[\"Extract Quote Request\"].json.dimensions).length }}"
+            },
+            {
+              "name": "width",
+              "value": "={{ JSON.parse($node[\"Extract Quote Request\"].json.dimensions).width }}"
+            },
+            {
+              "name": "height",
+              "value": "={{ JSON.parse($node[\"Extract Quote Request\"].json.dimensions).height }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "courier-guy-rate",
+      "name": "The Courier Guy Rate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [550, 350],
+      "credentials": {
+        "httpHeaderAuth": "courier-guy-auth"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.fastway.co.za/v2/quotes",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer {{ $credentials.fastwayApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "pickup_address",
+              "value": "={{ $node[\"Extract Quote Request\"].json.pickupAddress.street }}"
+            },
+            {
+              "name": "pickup_suburb",
+              "value": "={{ $node[\"Extract Quote Request\"].json.pickupAddress.suburb }}"
+            },
+            {
+              "name": "delivery_address",
+              "value": "={{ $node[\"Extract Quote Request\"].json.dropoffAddress.street }}"
+            },
+            {
+              "name": "delivery_suburb",
+              "value": "={{ $node[\"Extract Quote Request\"].json.dropoffAddress.suburb }}"
+            },
+            {
+              "name": "parcel_weight",
+              "value": "={{ $node[\"Extract Quote Request\"].json.weight }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fastway-rate",
+      "name": "Fastway Rate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [700, 350],
+      "credentials": {
+        "httpHeaderAuth": "fastway-auth"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.paxi.co.za/v1/quote",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $credentials.paxiApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "from_code",
+              "value": "={{ $node[\"Extract Quote Request\"].json.pickupAddress.postalCode }}"
+            },
+            {
+              "name": "to_code",
+              "value": "={{ $node[\"Extract Quote Request\"].json.dropoffAddress.postalCode }}"
+            },
+            {
+              "name": "weight_kg",
+              "value": "={{ $node[\"Extract Quote Request\"].json.weight }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "paxi-rate",
+      "name": "PAXI Rate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [850, 350],
+      "credentials": {
+        "httpHeaderAuth": "paxi-auth"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.aramex.co.za/rates/v1/calculate",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Api-Key",
+              "value": "={{ $credentials.aramexApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "origin_postal",
+              "value": "={{ $node[\"Extract Quote Request\"].json.pickupAddress.postalCode }}"
+            },
+            {
+              "name": "destination_postal",
+              "value": "={{ $node[\"Extract Quote Request\"].json.dropoffAddress.postalCode }}"
+            },
+            {
+              "name": "weight",
+              "value": "={{ $node[\"Extract Quote Request\"].json.weight }}"
+            },
+            {
+              "name": "service_type",
+              "value": "door_to_door"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aramex-rate",
+      "name": "Aramex Rate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1000, 350],
+      "credentials": {
+        "httpHeaderAuth": "aramex-auth"
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "quoteId",
+              "value": "=QTE-{{ $json.customerId }}-{{ $now.valueOf() }}"
+            },
+            {
+              "name": "distanceKm",
+              "value": "={{ ($node[\"Calculate Distance (OSRM)\"].json.routes[0].distance / 1000).toFixed(1) }}"
+            },
+            {
+              "name": "durationMinutes",
+              "value": "={{ ($node[\"Calculate Distance (OSRM)\"].json.routes[0].duration / 60).toFixed(0) }}"
+            },
+            {
+              "name": "options",
+              "value": "={{ [
+                {
+                  provider: 'The Courier Guy',
+                  service: $node[\"The Courier Guy Rate\"].json.service_name,
+                  price: $node[\"The Courier Guy Rate\"].json.total_price,
+                  estimatedDays: $node[\"The Courier Guy Rate\"].json.transit_days,
+                  rating: 4.5
+                },
+                {
+                  provider: 'Fastway',
+                  service: $node[\"Fastway Rate\"].json.service_level,
+                  price: $node[\"Fastway Rate\"].json.quote.total,
+                  estimatedDays: $node[\"Fastway Rate\"].json.quote.delivery_days,
+                  rating: 4.2
+                },
+                {
+                  provider: 'PAXI',
+                  service: 'Paxi Parcel',
+                  price: $node[\"PAXI Rate\"].json.quote.price,
+                  estimatedDays: $node[\"PAXI Rate\"].json.quote.delivery_days,
+                  rating: 4.0
+                },
+                {
+                  provider: 'Aramex',
+                  service: $node[\"Aramex Rate\"].json.service_name,
+                  price: $node[\"Aramex Rate\"].json.total_amount,
+                  estimatedDays: $node[\"Aramex Rate\"].json.estimated_days,
+                  rating: 4.3
+                }
+              ] }}"
+            },
+            {
+              "name": "customerId",
+              "value": "={{ $node[\"Extract Quote Request\"].json.customerId }}"
+            },
+            {
+              "name": "customerName",
+              "value": "={{ $node[\"Extract Quote Request\"].json.customerName }}"
+            },
+            {
+              "name": "customerEmail",
+              "value": "={{ $node[\"Extract Quote Request\"].json.customerEmail }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "build-quote",
+      "name": "Build Quote Document",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [1150, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/quotes",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                quoteId: { stringValue: $node[\"Build Quote Document\"].json.quoteId },
+                customerId: { stringValue: $node[\"Build Quote Document\"].json.customerId },
+                distanceKm: { numberValue: parseFloat($node[\"Build Quote Document\"].json.distanceKm) },
+                durationMinutes: { integerValue: parseInt($node[\"Build Quote Document\"].json.durationMinutes) },
+                options: { arrayValue: { values: JSON.parse($node[\"Build Quote Document\"].json.options).map(function(o) { return { mapValue: { fields: { provider: { stringValue: o.provider }, service: { stringValue: o.service }, price: { numberValue: o.price }, estimatedDays: { integerValue: o.estimatedDays }, rating: { numberValue: o.rating } } } } }) } },
+                status: { stringValue: 'pending' },
+                createdAt: { timestampValue: new Date().toISOString() },
+                expiryDate: { timestampValue: new Date(Date.now() + 86400000).toISOString() }
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "store-quote",
+      "name": "Store Quote in Firestore",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1300, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "quotes@mthwesidelivery.co.za",
+        "toEmail": "={{ $node[\"Build Quote Document\"].json.customerEmail }}",
+        "subject": "Your Mthwesi Delivery Quote #{{ $node[\"Build Quote Document\"].json.quoteId }}",
+        "text": "Dear {{ $node[\"Build Quote Document\"].json.customerName }},\n\nThank you for requesting a delivery quote. Here are your options:\n\nDistance: {{ $node[\"Build Quote Document\"].json.distanceKm }} km\nEstimated Transit: {{ $node[\"Build Quote Document\"].json.durationMinutes }} mins\n\n{{#each JSON.parse($node[\"Build Quote Document\"].json.options)}}\n- {{this.provider}} ({{this.service}}): R{{this.price}} | {{this.estimatedDays}} days\n{{/each}}\n\nView full quote: https://mthwesidelivery.co.za/quotes/{{ $node[\"Build Quote Document\"].json.quoteId }}\n\nThis quote expires in 24 hours.\n\nMthwesi Delivery Team",
+        "options": {}
+      },
+      "id": "email-quote",
+      "name": "Email Quote to Customer",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1450, 250],
+      "credentials": {
+        "smtp": "mthwesi-smtp"
+      }
+    },
+    {
+      "parameters": {
+        "fromNumber": "+27112345678",
+        "toNumber": "={{ $node[\"Extract Quote Request\"].json.customerPhone }}",
+        "message": "Mthwesi Quote: Your quote #{{ $node[\"Build Quote Document\"].json.quoteId }} is ready. View all options: https://mthwesidelivery.co.za/quotes/{{ $node[\"Build Quote Document\"].json.quoteId }}",
+        "options": {}
+      },
+      "id": "sms-quote",
+      "name": "SMS Quote Link via Twilio",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [1450, 400],
+      "credentials": {
+        "twilioApi": "mthwesi-twilio"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Quote Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Quote Request": {
+      "main": [
+        [
+          {
+            "node": "Calculate Distance (OSRM)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "The Courier Guy Rate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fastway Rate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PAXI Rate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aramex Rate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Distance (OSRM)": {
+      "main": [
+        [
+          {
+            "node": "Build Quote Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Courier Guy Rate": {
+      "main": [
+        [
+          {
+            "node": "Build Quote Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fastway Rate": {
+      "main": [
+        [
+          {
+            "node": "Build Quote Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PAXI Rate": {
+      "main": [
+        [
+          {
+            "node": "Build Quote Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aramex Rate": {
+      "main": [
+        [
+          {
+            "node": "Build Quote Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Quote Document": {
+      "main": [
+        [
+          {
+            "node": "Store Quote in Firestore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Quote in Firestore": {
+      "main": [
+        [
+          {
+            "node": "Email Quote to Customer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SMS Quote Link via Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "versionId": "1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "quote-generation",
+  "tags": ["quotes", "pricing", "couriers"]
+}

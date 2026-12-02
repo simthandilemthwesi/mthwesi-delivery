@@ -1,0 +1,210 @@
+version: "3.1"
+
+nlu:
+- intent: greeting
+  examples: |
+    - hi
+    - hello
+    - hey
+    - hey there
+    - good morning
+    - good afternoon
+    - good evening
+    - howdy
+    - yo
+    - hola
+    - what's up
+    - hi there
+    - greeting
+
+- intent: goodbye
+  examples: |
+    - bye
+    - goodbye
+    - see you
+    - see you later
+    - talk to you later
+    - have a good day
+    - take care
+    - cya
+    - later
+    - catch you later
+    - peace out
+    - g2g
+
+- intent: thanks
+  examples: |
+    - thanks
+    - thank you
+    - thank you so much
+    - thanks a lot
+    - thanks a bunch
+    - appreciate it
+    - much appreciated
+    - thank you for your help
+    - thanks for the help
+    - that's helpful thanks
+    - great thanks
+
+- intent: order_status
+  examples: |
+    - where is my order
+    - check my order status
+    - what is the status of my delivery
+    - has my order been dispatched
+    - i want to track my parcel
+    - order tracking number
+    - where is my package
+    - track my delivery
+    - is my order on its way
+    - how do i track my parcel
+    - what's happening with my order
+    - i need to track a package
+    - can you check my order
+    - status of order [ORD-001](order_id)
+    - where is my order [ORD-123](order_id)
+    - track [ORD-456](order_id)
+    - check [ABC789](order_id)
+    - my order [ORD-999](order_id) status
+    - find my package [ORD-555](order_id)
+
+- intent: order_cancel
+  examples: |
+    - i want to cancel my order
+    - cancel my delivery
+    - how do i cancel
+    - i need to cancel please
+    - cancel order [ORD-001](order_id)
+    - stop my delivery
+    - i no longer need this order
+    - please cancel my order
+    - cancel my order [ORD-123](order_id)
+    - i'd like to cancel
+    - can i cancel
+    - i want to cancel order [ORD-456](order_id)
+    - cancel it please
+    - need to cancel a delivery
+
+- intent: delivery_eta
+  examples: |
+    - when will my delivery arrive
+    - what is the eta
+    - how long until delivery
+    - estimated time of arrival
+    - when is it coming
+    - what time will you deliver
+    - how much longer
+    - delivery time estimate
+    - when can i expect my order
+    - what's the estimated delivery time
+    - how long will it take
+    - eta for order [ORD-001](order_id)
+    - delivery time for [ORD-123](order_id)
+    - when will [ORD-456](order_id) arrive
+
+- intent: delivery_issue
+  examples: |
+    - there is a problem with my delivery
+    - my delivery is late
+    - my parcel is damaged
+    - the driver didn't show up
+    - wrong item delivered
+    - my package is missing
+    - delivery to wrong address
+    - driver was rude
+    - something wrong with my order
+    - i have a complaint about delivery
+    - i didn't receive my order
+    - the food was cold
+    - driver delivered to wrong place
+    - my package is broken
+    - issue with order [ORD-001](order_id)
+
+- intent: payment_refund
+  examples: |
+    - i want a refund
+    - request refund
+    - how do i get my money back
+    - refund my payment
+    - i need a refund please
+    - can i get a refund
+    - money back
+    - refund process
+    - refund for order [ORD-001](order_id)
+    - i need my money back
+    - claim refund
+    - refund request
+
+- intent: payment_failed
+  examples: |
+    - my payment failed
+    - payment didn't go through
+    - card was declined
+    - transaction error
+    - payment not working
+    - why did my payment fail
+    - payment declined
+    - can't complete payment
+    - i got a payment error
+    - payment was rejected
+    - insufficient funds error
+
+- intent: support_human
+  examples: |
+    - talk to a human
+    - speak to an agent
+    - customer service
+    - live agent
+    - i need a person
+    - real person please
+    - connect me to support
+    - human operator
+    - can i speak to someone
+    - agent please
+    - i want to speak to a human
+    - get me a real person
+    - this is not helpful i need a person
+    - transfer to agent
+    - help from a human
+
+- intent: affirm
+  examples: |
+    - yes
+    - yes please
+    - correct
+    - yeah
+    - sure
+    - yep
+    - okay
+    - go ahead
+    - do it
+    - please do
+    - confirm
+    - i confirm
+    - that's right
+    - absolutely
+
+- intent: deny
+  examples: |
+    - no
+    - no thanks
+    - not now
+    - please don't
+    - no don't
+    - cancel
+    - stop
+    - never mind
+    - i changed my mind
+    - not really
+    - negative
+
+- intent: bot_challenge
+  examples: |
+    - are you a bot
+    - are you human
+    - am i talking to a robot
+    - is this a bot
+    - who am i speaking to
+    - are you real
+    - am i chatting with AI
+    - is this automated

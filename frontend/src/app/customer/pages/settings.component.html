@@ -1,0 +1,96 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Settings</h1>
+
+  <!-- Profile -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-surface-900">Profile Information</h2>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-surface-700 mb-1">Full Name</label>
+        <input type="text" [(ngModel)]="displayName" class="input" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-surface-700 mb-1">Email</label>
+        <input type="email" [(ngModel)]="email" class="input" disabled />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-surface-700 mb-1">Phone</label>
+        <input type="tel" [(ngModel)]="phone" class="input" />
+      </div>
+      <button
+        (click)="updateProfile()"
+        [disabled]="saving()"
+        class="btn-primary flex items-center justify-center gap-2"
+      >
+        @if (saving()) {
+          <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          Saving...
+        } @else {
+          Save Changes
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- Password -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-surface-900">Password</h2>
+      <button (click)="showPasswordForm.set(!showPasswordForm())" class="text-sm text-brand-700 hover:text-brand-800 font-medium">
+        {{ showPasswordForm() ? 'Cancel' : 'Change' }}
+      </button>
+    </div>
+    @if (showPasswordForm()) {
+      <div class="space-y-4">
+        <input type="password" [(ngModel)]="currentPassword" placeholder="Current password" class="input" />
+        <input type="password" [(ngModel)]="newPassword" placeholder="New password" class="input" />
+        <input type="password" [(ngModel)]="confirmNewPassword" placeholder="Confirm new password" class="input" />
+        <button (click)="changePassword()" class="btn-primary">Update Password</button>
+      </div>
+    }
+  </div>
+
+  <!-- Notifications -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-surface-900">Notification Preferences</h2>
+    <div class="space-y-3">
+      @for (opt of [{key: 'push', label: 'Push notifications'}, {key: 'email', label: 'Email notifications'}, {key: 'sms', label: 'SMS notifications'}]; track opt.key) {
+        <label class="flex items-center justify-between">
+          <span class="text-sm text-surface-700">{{ opt.label }}</span>
+          <input
+            type="checkbox"
+            [checked]="notifications[opt.key as keyof typeof notifications]"
+            (change)="notifications[opt.key as keyof typeof notifications] = !notifications[opt.key as keyof typeof notifications]"
+            class="toggle"
+          />
+        </label>
+      }
+    </div>
+  </div>
+
+  <!-- Saved Addresses -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-surface-900">Saved Addresses</h2>
+    <p class="text-sm text-surface-400">Manage your saved delivery addresses</p>
+    <button class="text-sm text-brand-700 hover:text-brand-800 font-medium">+ Add new address</button>
+  </div>
+
+  <!-- Danger Zone -->
+  <div class="bg-white rounded-xl border border-danger-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-danger-600">Danger Zone</h2>
+    <p class="text-sm text-surface-500">Permanently delete your account and all associated data</p>
+    @if (showDeleteConfirm()) {
+      <div class="p-3 bg-danger-50 rounded-xl text-sm text-danger-700 space-y-3">
+        <p>Are you sure? This action cannot be undone.</p>
+        <div class="flex gap-3">
+          <button (click)="showDeleteConfirm.set(false)" class="px-4 py-2 border border-surface-300 rounded-lg text-sm font-medium">Cancel</button>
+          <button (click)="deleteAccount()" class="px-4 py-2 bg-danger-600 text-white rounded-lg text-sm font-medium hover:bg-danger-700">Delete My Account</button>
+        </div>
+      </div>
+    } @else {
+      <button (click)="showDeleteConfirm.set(true)" class="px-4 py-2 border border-danger-300 text-danger-600 rounded-xl text-sm font-medium hover:bg-danger-50 transition-colors">
+        Delete Account
+      </button>
+    }
+  </div>
+</div>

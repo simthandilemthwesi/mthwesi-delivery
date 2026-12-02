@@ -1,0 +1,87 @@
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-surface-900">Reports</h1>
+    <div class="flex gap-2">
+      <button (click)="exportCSV()" class="px-4 py-2 border border-surface-300 rounded-xl text-sm font-medium hover:bg-surface-50">Export CSV</button>
+      <button (click)="exportPDF()" class="px-4 py-2 border border-surface-300 rounded-xl text-sm font-medium hover:bg-surface-50">Export PDF</button>
+    </div>
+  </div>
+
+  <!-- Report Type Tabs -->
+  <div class="flex gap-2 bg-white rounded-xl border border-surface-200 p-1.5">
+    @for (type of [{key: 'sales', label: 'Sales by Merchant'}, {key: 'drivers', label: 'Driver Performance'}, {key: 'users', label: 'User Growth'}]; track type.key) {
+       <button (click)="changeReportType(type.key)" class="flex-1 py-2 text-sm font-medium rounded-lg transition-all" [class.bg-brand-900]="reportType() === type.key" [class.text-white]="reportType() === type.key" [class.text-surface-500]="reportType() !== type.key">
+        {{ type.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Chart placeholder -->
+  <div class="bg-white rounded-xl border border-surface-200 p-6">
+    <div class="h-48 bg-surface-50 rounded-xl flex items-center justify-center text-surface-400 text-sm">📊 {{ reportType() }} chart</div>
+  </div>
+
+  <!-- Data Table -->
+  @if (loading()) {
+    <div class="flex items-center justify-center py-12"><div class="w-8 h-8 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div></div>
+  } @else {
+    <div class="bg-white rounded-xl border border-surface-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-surface-50 text-surface-500 text-xs uppercase tracking-wider">
+              @if (reportType() === 'sales') {
+                <th class="text-left px-4 py-3">Order ID</th>
+                <th class="text-left px-4 py-3">Customer</th>
+                <th class="text-left px-4 py-3">Total</th>
+                <th class="text-left px-4 py-3">Status</th>
+                <th class="text-left px-4 py-3">Date</th>
+              }
+              @if (reportType() === 'drivers') {
+                <th class="text-left px-4 py-3">Name</th>
+                <th class="text-left px-4 py-3">Phone</th>
+                <th class="text-left px-4 py-3">Rating</th>
+                <th class="text-left px-4 py-3">Earnings</th>
+                <th class="text-left px-4 py-3">Status</th>
+              }
+              @if (reportType() === 'users') {
+                <th class="text-left px-4 py-3">Name</th>
+                <th class="text-left px-4 py-3">Email</th>
+                <th class="text-left px-4 py-3">Role</th>
+                <th class="text-left px-4 py-3">Joined</th>
+                <th class="text-left px-4 py-3">Status</th>
+              }
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-surface-100">
+            @for (row of data(); track row.id) {
+              <tr class="hover:bg-surface-50">
+                @if (reportType() === 'sales') {
+                  <td class="px-4 py-3 font-medium">{{ row.id.slice(0, 8) }}</td>
+                  <td class="px-4 py-3">{{ row.customerName }}</td>
+                  <td class="px-4 py-3 font-medium">R{{ row.total }}</td>
+                  <td class="px-4 py-3"><span class="badge" [class.badge-success]="row.status === 'delivered'" [class.badge-warning]="row.status === 'pending'">{{ row.status }}</span></td>
+                  <td class="px-4 py-3 text-xs">{{ row.createdAt?.toDate?.() | date:'shortDate' }}</td>
+                }
+                @if (reportType() === 'drivers') {
+                  <td class="px-4 py-3 font-medium">{{ row.displayName }}</td>
+                  <td class="px-4 py-3">{{ row.phoneNumber }}</td>
+                  <td class="px-4 py-3">⭐ {{ row.rating || 'N/A' }}</td>
+                  <td class="px-4 py-3">R{{ row.earnings || 0 }}</td>
+                  <td class="px-4 py-3"><span class="badge" [class.badge-success]="row.isActive" [class.badge-danger]="!row.isActive">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td>
+                }
+                @if (reportType() === 'users') {
+                  <td class="px-4 py-3 font-medium">{{ row.displayName }}</td>
+                  <td class="px-4 py-3">{{ row.email }}</td>
+                  <td class="px-4 py-3"><span class="badge badge-info">{{ row.role }}</span></td>
+                  <td class="px-4 py-3 text-xs">{{ row.createdAt?.toDate?.() | date:'shortDate' }}</td>
+                  <td class="px-4 py-3"><span class="badge" [class.badge-success]="row.isActive" [class.badge-danger]="!row.isActive">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

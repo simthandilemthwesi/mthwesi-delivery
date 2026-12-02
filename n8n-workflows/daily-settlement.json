@@ -1,0 +1,342 @@
+{
+  "name": "Daily Settlement",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "mode": "everyDay",
+              "hour": 2,
+              "minute": 0
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger",
+      "name": "Daily Cron (02:00)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "settlementDate",
+              "value": "={{ $now.minus(1, 'days').format('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "startOfDay",
+              "value": "={{ $now.minus(1, 'days').startOf('day').toISO() }}"
+            },
+            {
+              "name": "endOfDay",
+              "value": "={{ $now.minus(1, 'days').endOf('day').toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "set-date-range",
+      "name": "Set Settlement Date Range",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents:runQuery",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "structuredQuery",
+              "value": "={{
+                {
+                  from: [{ collectionId: 'orders' }],
+                  where: {
+                    compositeFilter: {
+                      op: 'AND',
+                      filters: [
+                        { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'delivered' } } },
+                        { fieldFilter: { field: { fieldPath: 'deliveredAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: $node[\"Set Settlement Date Range\"].json.startOfDay } } },
+                        { fieldFilter: { field: { fieldPath: 'deliveredAt' }, op: 'LESS_THAN_OR_EQUAL', value: { timestampValue: $node[\"Set Settlement Date Range\"].json.endOfDay } } }
+                      ]
+                    }
+                  }
+                }
+              }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "query-deliveries",
+      "name": "Query Completed Deliveries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [550, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "code": "// Calculate driver earnings and merchant payouts from delivered orders\nconst orders = $input.all().map(item => item.json.document || item.json);\n\nconst driverSettlements = {};\nconst merchantPayouts = {};\n\norders.forEach(order => {\n  const data = order.fields || order;\n  const driverId = data.driverId?.stringValue || data.driverId;\n  const merchantId = data.merchantId?.stringValue || data.merchantId;\n  const deliveryFee = parseFloat(data.deliveryFee?.numberValue || data.deliveryFee || 0);\n  const tip = parseFloat(data.tip?.numberValue || data.tip || 0);\n  const total = parseFloat(data.total?.numberValue || data.total || 0);\n  const commissionRate = parseFloat(data.commissionRate?.numberValue || data.commissionRate || 0.15);\n  const orderId = data.orderId?.stringValue || data.orderId;\n\n  if (driverId) {\n    if (!driverSettlements[driverId]) {\n      driverSettlements[driverId] = {\n        driverId,\n        baseEarnings: 0,\n        tips: 0,\n        bonuses: 0,\n        orders: [],\n        driverName: data.driverName?.stringValue || data.driverName,\n        driverEmail: data.driverEmail?.stringValue || data.driverEmail\n      };\n    }\n    const bonus = deliveryFee > 50 ? 10 : 0;\n    driverSettlements[driverId].baseEarnings += deliveryFee * 0.8;\n    driverSettlements[driverId].tips += tip;\n    driverSettlements[driverId].bonuses += bonus;\n    driverSettlements[driverId].orders.push(orderId);\n  }\n\n  if (merchantId) {\n    if (!merchantPayouts[merchantId]) {\n      merchantPayouts[merchantId] = {\n        merchantId,\n        totalSales: 0,\n        commission: 0,\n        netPayout: 0,\n        orders: [],\n        merchantName: data.merchantName?.stringValue || data.merchantName,\n        merchantEmail: data.merchantEmail?.stringValue || data.merchantEmail\n      };\n    }\n    const commission = total * commissionRate;\n    merchantPayouts[merchantId].totalSales += total;\n    merchantPayouts[merchantId].commission += commission;\n    merchantPayouts[merchantId].netPayout += (total - commission - deliveryFee);\n    merchantPayouts[merchantId].orders.push(orderId);\n  }\n});\n\nreturn [\n  {\n    json: {\n      settlementDate: $node[\"Set Settlement Date Range\"].json.settlementDate,\n      driverCount: Object.keys(driverSettlements).length,\n      merchantCount: Object.keys(merchantPayouts).length,\n      totalOrders: orders.length,\n      driverSettlements: Object.values(driverSettlements),\n      merchantPayouts: Object.values(merchantPayouts)\n    }\n  }\n];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "calculate-earnings",
+      "name": "Calculate Earnings & Payouts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "reportHtml",
+              "value": "=<!DOCTYPE html>\n<html>\n<head><style>\nbody { font-family: Arial; padding: 20px; }\nh1 { color: #E63946; }\ntable { width: 100%; border-collapse: collapse; margin: 20px 0; }\nth { background: #E63946; color: #fff; padding: 10px; text-align: left; }\ntd { padding: 8px 10px; border-bottom: 1px solid #ddd; }\n.section { margin: 30px 0; }\n.summary { background: #f5f5f5; padding: 15px; border-radius: 5px; }\n</style></head>\n<body>\n<h1>Daily Settlement Report</h1>\n<p>Date: {{ $node[\"Set Settlement Date Range\"].json.settlementDate }}</p>\n<div class=\"summary\">\n<p><strong>Total Orders:</strong> {{ $node[\"Calculate Earnings & Payouts\"].json.totalOrders }}</p>\n<p><strong>Drivers Paid:</strong> {{ $node[\"Calculate Earnings & Payouts\"].json.driverCount }}</p>\n<p><strong>Merchants Paid:</strong> {{ $node[\"Calculate Earnings & Payouts\"].json.merchantCount }}</p>\n</div>\n\n<div class=\"section\">\n<h2>Driver Settlements</h2>\n<table>\n<thead><tr><th>Driver</th><th>Base Earnings</th><th>Tips</th><th>Bonuses</th><th>Total</th><th>Orders</th></tr></thead>\n<tbody>\n{{#each $node[\"Calculate Earnings & Payouts\"].json.driverSettlements}}\n<tr>\n<td>{{ this.driverName }}</td>\n<td>R{{ fixed this.baseEarnings 2 }}</td>\n<td>R{{ fixed this.tips 2 }}</td>\n<td>R{{ fixed this.bonuses 2 }}</td>\n<td><strong>R{{ fixed (this.baseEarnings + this.tips + this.bonuses) 2 }}</strong></td>\n<td>{{ this.orders.length }}</td>\n</tr>\n{{/each}}\n</tbody>\n</table>\n</div>\n\n<div class=\"section\">\n<h2>Merchant Payouts</h2>\n<table>\n<thead><tr><th>Merchant</th><th>Total Sales</th><th>Commission (15%)</th><th>Net Payout</th><th>Orders</th></tr></thead>\n<tbody>\n{{#each $node[\"Calculate Earnings & Payouts\"].json.merchantPayouts}}\n<tr>\n<td>{{ this.merchantName }}</td>\n<td>R{{ fixed this.totalSales 2 }}</td>\n<td>R{{ fixed this.commission 2 }}</td>\n<td><strong>R{{ fixed this.netPayout 2 }}</strong></td>\n<td>{{ this.orders.length }}</td>\n</tr>\n{{/each}}\n</tbody>\n</table>\n</div>\n</body>\n</html>"
+            }
+          ]
+        }
+      },
+      "id": "generate-report",
+      "name": "Generate Settlement Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [850, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://api.payfast.co.za/payouts",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "merchant-id",
+              "value": "={{ $credentials.payfastMerchantId }}"
+            },
+            {
+              "name": "passphrase",
+              "value": "={{ $credentials.payfastPassphrase }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "name": "signature",
+              "value": "={{ $credentials.payfastSignature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "payouts",
+              "value": "={{ $node[\"Calculate Earnings & Payouts\"].json.driverSettlements.concat($node[\"Calculate Earnings & Payouts\"].json.merchantPayouts).map(function(p) {\n  return {\n    amount: p.baseEarnings + p.tips + p.bonuses || p.netPayout,\n    recipient: p.driverId || p.merchantId,\n    reference: 'STL-' + $node[\"Set Settlement Date Range\"].json.settlementDate + '-' + (p.driverId || p.merchantId),\n    email: p.driverEmail || p.merchantEmail\n  };\n}) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "payfast-payouts",
+      "name": "Initiate PayFast Payouts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1000, 300],
+      "credentials": {
+        "httpHeaderAuth": "payfast-auth"
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "settlements@mthwesidelivery.co.za",
+        "toEmail": "={{ $json.driverEmail }}",
+        "subject": "Your Daily Settlement - Mthwesi Delivery ({{ $node[\"Set Settlement Date Range\"].json.settlementDate }})",
+        "text": "Hi {{ $json.driverName }},\n\nYour settlement for {{ $node[\"Set Settlement Date Range\"].json.settlementDate }}:\n\nBase Earnings: R{{ fixed $json.baseEarnings 2 }}\nTips: R{{ fixed $json.tips 2 }}\nBonuses: R{{ fixed $json.bonuses 2 }}\nTotal: R{{ fixed ($json.baseEarnings + $json.tips + $json.bonuses) 2 }}\nOrders Completed: {{ $json.orders.length }}\n\nPayout has been initiated via PayFast and should reflect within 1-3 business days.\n\nThank you for delivering with Mthwesi!\n\nMthwesi Finance Team",
+        "options": {}
+      },
+      "id": "email-drivers",
+      "name": "Email Driver Settlements",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1150, 200],
+      "credentials": {
+        "smtp": "mthwesi-smtp"
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "settlements@mthwesidelivery.co.za",
+        "toEmail": "={{ $json.merchantEmail }}",
+        "subject": "Your Daily Payout - Mthwesi Delivery ({{ $node[\"Set Settlement Date Range\"].json.settlementDate }})",
+        "text": "Hi {{ $json.merchantName }},\n\nYour payout for {{ $node[\"Set Settlement Date Range\"].json.settlementDate }}:\n\nTotal Sales: R{{ fixed $json.totalSales 2 }}\nCommission (15%): R{{ fixed $json.commission 2 }}\nNet Payout: R{{ fixed $json.netPayout 2 }}\nOrders: {{ $json.orders.length }}\n\nPayout has been initiated via PayFast and should reflect within 1-3 business days.\n\nThank you for partnering with Mthwesi Delivery!\n\nMthwesi Finance Team",
+        "options": {}
+      },
+      "id": "email-merchants",
+      "name": "Email Merchant Payouts",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1150, 400],
+      "credentials": {
+        "smtp": "mthwesi-smtp"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/settlements",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                settlementDate: { stringValue: $node[\"Set Settlement Date Range\"].json.settlementDate },
+                totalOrders: { integerValue: $node[\"Calculate Earnings & Payouts\"].json.totalOrders },
+                driverCount: { integerValue: $node[\"Calculate Earnings & Payouts\"].json.driverCount },
+                merchantCount: { integerValue: $node[\"Calculate Earnings & Payouts\"].json.merchantCount },
+                totalDriverPayouts: { numberValue: $node[\"Calculate Earnings & Payouts\"].json.driverSettlements.reduce(function(s, d) { return s + d.baseEarnings + d.tips + d.bonuses; }, 0) },
+                totalMerchantPayouts: { numberValue: $node[\"Calculate Earnings & Payouts\"].json.merchantPayouts.reduce(function(s, m) { return s + m.netPayout; }, 0) },
+                reportGeneratedAt: { timestampValue: new Date().toISOString() },
+                status: { stringValue: 'completed' }
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "archive-settlement",
+      "name": "Archive Settlement Records",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1150, 600],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Cron (02:00)": {
+      "main": [
+        [
+          {
+            "node": "Set Settlement Date Range",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Settlement Date Range": {
+      "main": [
+        [
+          {
+            "node": "Query Completed Deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Completed Deliveries": {
+      "main": [
+        [
+          {
+            "node": "Calculate Earnings & Payouts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Earnings & Payouts": {
+      "main": [
+        [
+          {
+            "node": "Generate Settlement Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Settlement Report": {
+      "main": [
+        [
+          {
+            "node": "Initiate PayFast Payouts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initiate PayFast Payouts": {
+      "main": [
+        [
+          {
+            "node": "Email Driver Settlements",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Merchant Payouts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Archive Settlement Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "versionId": "1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "daily-settlement",
+  "tags": ["finance", "settlements", "payouts"]
+}

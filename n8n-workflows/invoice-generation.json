@@ -1,0 +1,390 @@
+{
+  "name": "Invoice Generation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-generate",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "invoice-generate",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "invoiceNumber",
+              "value": "INV-{{ $json.orderId }}-{{ $json.timestamp }}"
+            },
+            {
+              "name": "issueDate",
+              "value": "={{ $now.format('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "dueDate",
+              "value": "={{ $now.plus(7, 'days').format('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "customerName",
+              "value": "={{ $json.customer.name }}"
+            },
+            {
+              "name": "customerEmail",
+              "value": "={{ $json.customer.email }}"
+            },
+            {
+              "name": "customerAddress",
+              "value": "={{ $json.customer.address }}"
+            },
+            {
+              "name": "merchantName",
+              "value": "={{ $json.merchant.businessName }}"
+            },
+            {
+              "name": "merchantAddress",
+              "value": "={{ $json.merchant.address }}"
+            },
+            {
+              "name": "items",
+              "value": "={{ JSON.stringify($json.items) }}"
+            },
+            {
+              "name": "subtotal",
+              "value": "={{ $json.subtotal }}"
+            },
+            {
+              "name": "deliveryFee",
+              "value": "={{ $json.deliveryFee }}"
+            },
+            {
+              "name": "vat",
+              "value": "={{ $json.vat }}"
+            },
+            {
+              "name": "total",
+              "value": "={{ $json.total }}"
+            },
+            {
+              "name": "orderId",
+              "value": "={{ $json.orderId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-order-data",
+      "name": "Extract Order Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "html": "=<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<style>\nbody { font-family: 'Helvetica Neue', Arial, sans-serif; color: #333; margin: 0; padding: 0; }\n.invoice-wrapper { max-width: 800px; margin: 0 auto; padding: 40px; }\n.header { border-bottom: 3px solid #E63946; padding-bottom: 20px; margin-bottom: 30px; }\n.header h1 { color: #E63946; margin: 0; font-size: 28px; }\n.header p { color: #666; margin: 5px 0 0; }\n.invoice-details { display: flex; justify-content: space-between; margin-bottom: 30px; }\n.detail-box { width: 48%; }\n.detail-box h3 { color: #E63946; margin: 0 0 5px; font-size: 14px; text-transform: uppercase; }\n.detail-box p { margin: 3px 0; color: #555; }\n.items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }\n.items-table th { background: #E63946; color: #fff; padding: 12px 15px; text-align: left; font-size: 13px; text-transform: uppercase; }\n.items-table td { padding: 12px 15px; border-bottom: 1px solid #eee; }\n.items-table tr:nth-child(even) { background: #f9f9f9; }\n.totals { margin-left: auto; width: 350px; }\n.totals table { width: 100%; }\n.totals td { padding: 8px 15px; }\n.totals .label { color: #666; }\n.totals .value { text-align: right; font-weight: 500; }\n.totals .grand-total td { border-top: 2px solid #E63946; font-size: 18px; font-weight: bold; color: #E63946; padding-top: 12px; }\n.footer { margin-top: 50px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #999; font-size: 12px; }\n</style>\n</head>\n<body>\n<div class=\"invoice-wrapper\">\n  <div class=\"header\">\n    <h1>INVOICE</h1>\n    <p>Mthwesi Delivery (Pty) Ltd</p>\n  </div>\n  <div class=\"invoice-details\">\n    <div class=\"detail-box\">\n      <h3>Invoice To</h3>\n      <p><strong>{{ $json.customerName }}</strong></p>\n      <p>{{ $json.customerAddress }}</p>\n      <p>{{ $json.customerEmail }}</p>\n    </div>\n    <div class=\"detail-box\">\n      <h3>Invoice Details</h3>\n      <p><strong>Invoice #:</strong> {{ $json.invoiceNumber }}</p>\n      <p><strong>Issue Date:</strong> {{ $json.issueDate }}</p>\n      <p><strong>Due Date:</strong> {{ $json.dueDate }}</p>\n      <p><strong>Order #:</strong> {{ $json.orderId }}</p>\n      <p><strong>Merchant:</strong> {{ $json.merchantName }}</p>\n    </div>\n  </div>\n  <table class=\"items-table\">\n    <thead>\n      <tr>\n        <th>Item</th>\n        <th>Qty</th>\n        <th>Price</th>\n        <th>Total</th>\n      </tr>\n    </thead>\n    <tbody>\n      {{#each JSON.parse($json.items)}}\n      <tr>\n        <td>{{ this.name }}</td>\n        <td>{{ this.quantity }}</td>\n        <td>R {{ fixed this.unitPrice 2 }}</td>\n        <td>R {{ fixed (multiply this.quantity this.unitPrice) 2 }}</td>\n      </tr>\n      {{/each}}\n    </tbody>\n  </table>\n  <div class=\"totals\">\n    <table>\n      <tr>\n        <td class=\"label\">Subtotal</td>\n        <td class=\"value\">R {{ fixed $json.subtotal 2 }}</td>\n      </tr>\n      <tr>\n        <td class=\"label\">Delivery Fee</td>\n        <td class=\"value\">R {{ fixed $json.deliveryFee 2 }}</td>\n      </tr>\n      <tr>\n        <td class=\"label\">VAT (15%)</td>\n        <td class=\"value\">R {{ fixed $json.vat 2 }}</td>\n      </tr>\n      <tr class=\"grand-total\">\n        <td class=\"label\">Total Due</td>\n        <td class=\"value\">R {{ fixed $json.total 2 }}</td>\n      </tr>\n    </table>\n  </div>\n  <div class=\"footer\">\n    <p>Mthwesi Delivery (Pty) Ltd | 123 Maude Street, Sandton, Johannesburg, 2196</p>\n    <p>info@mthwesidelivery.co.za | +27 11 234 5678 | www.mthwesidelivery.co.za</p>\n    <p>VAT: 4870265432 | Payment Terms: Due within 7 days</p>\n  </div>\n</div>\n</body>\n</html>",
+        "options": {}
+      },
+      "id": "html-template",
+      "name": "Build HTML Invoice",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [550, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "convertToPdf",
+        "inputDataFormat": "html",
+        "htmlData": "={{ $node[\"Build HTML Invoice\"].json.html }}",
+        "options": {
+          "marginTop": "10mm",
+          "marginBottom": "10mm",
+          "marginLeft": "10mm",
+          "marginRight": "10mm"
+        }
+      },
+      "id": "html-to-pdf",
+      "name": "HTML to PDF Conversion",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1,
+      "position": [700, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "url": "https://firebasestorage.googleapis.com/v0/b/mthwesidelivery.appspot.com/o/invoices%2F{{ $json.invoiceNumber }}.pdf",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/pdf"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": []
+        },
+        "options": {
+          "bodyContent": "={{ $node[\"HTML to PDF Conversion\"].json.data }}"
+        }
+      },
+      "id": "upload-pdf",
+      "name": "Upload PDF to Firebase Storage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [850, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/invoices",
+        "method": "POST",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                invoiceNumber: $node[\"Extract Order Data\"].json.invoiceNumber,
+                orderId: $node[\"Extract Order Data\"].json.orderId,
+                customerId: $json.customerId,
+                merchantId: $json.merchantId,
+                issueDate: $node[\"Extract Order Data\"].json.issueDate,
+                dueDate: $node[\"Extract Order Data\"].json.dueDate,
+                subtotal: $node[\"Extract Order Data\"].json.subtotal,
+                deliveryFee: $node[\"Extract Order Data\"].json.deliveryFee,
+                vat: $node[\"Extract Order Data\"].json.vat,
+                total: $node[\"Extract Order Data\"].json.total,
+                pdfUrl: 'https://firebasestorage.googleapis.com/v0/b/mthwesidelivery.appspot.com/o/invoices%2F' + $node[\"Extract Order Data\"].json.invoiceNumber + '.pdf?alt=media',
+                status: 'generated',
+                createdAt: new Date().toISOString()
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "create-invoice-doc",
+      "name": "Create Firestore Invoice Document",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1000, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "invoices@mthwesidelivery.co.za",
+        "toEmail": "={{ $node[\"Extract Order Data\"].json.customerEmail }}",
+        "subject": "Your Mthwesi Delivery Invoice #{{ $node[\"Extract Order Data\"].json.invoiceNumber }}",
+        "text": "Dear {{ $node[\"Extract Order Data\"].json.customerName }},\n\nThank you for your delivery order. Please find your invoice attached.\n\nInvoice #: {{ $node[\"Extract Order Data\"].json.invoiceNumber }}\nOrder #: {{ $node[\"Extract Order Data\"].json.orderId }}\nTotal: R {{ $node[\"Extract Order Data\"].json.total }}\nDue Date: {{ $node[\"Extract Order Data\"].json.dueDate }}\n\nIf you have any questions, please contact our support team.\n\nMthwesi Delivery",
+        "htmlBody": "",
+        "attachments": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $node[\"HTML to PDF Conversion\"].json.data | base64Encode }}"
+            },
+            {
+              "name": "filename",
+              "value": "={{ $node[\"Extract Order Data\"].json.invoiceNumber }}.pdf"
+            },
+            {
+              "name": "type",
+              "value": "application/pdf"
+            }
+          ]
+        }
+      },
+      "id": "email-invoice",
+      "name": "Email Invoice to Customer",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1150, 300],
+      "credentials": {
+        "smtp": "mthwesi-smtp"
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/mthwesidelivery/databases/(default)/documents/orders/{{ $json.orderId }}?updateMask.fieldPaths=invoiceRef&updateMask.fieldPaths=status",
+        "method": "PATCH",
+        "authentication": "serviceAccount",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "={{ {
+                invoiceRef: { stringValue: 'invoices/' + $node[\"Extract Order Data\"].json.invoiceNumber },
+                status: { stringValue: 'invoiced' }
+              } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "update-order",
+      "name": "Update Order with Invoice Reference",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1300, 300],
+      "credentials": {
+        "googleApi": "mthwesi-firebase-sa"
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "error",
+              "value": "={{ $json.error }}"
+            },
+            {
+              "name": "orderId",
+              "value": "={{ $json.orderId }}"
+            },
+            {
+              "name": "message",
+              "value": "Invoice generation failed for order {{ $json.orderId }}: {{ $json.error.message }}"
+            }
+          ]
+        }
+      },
+      "id": "error-log",
+      "name": "Error Logger",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [1150, 500],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Order Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Order Data": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Invoice": {
+      "main": [
+        [
+          {
+            "node": "HTML to PDF Conversion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML to PDF Conversion": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF to Firebase Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF to Firebase Storage": {
+      "main": [
+        [
+          {
+            "node": "Create Firestore Invoice Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Firestore Invoice Document": {
+      "main": [
+        [
+          {
+            "node": "Email Invoice to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Invoice to Customer": {
+      "main": [
+        [
+          {
+            "node": "Update Order with Invoice Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Logger": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "versionId": "1",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "invoice-generation",
+  "tags": ["invoicing", "finance", "automation"]
+}

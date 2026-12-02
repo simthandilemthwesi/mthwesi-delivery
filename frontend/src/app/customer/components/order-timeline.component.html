@@ -1,0 +1,42 @@
+<div class="bg-white rounded-xl border border-surface-200 p-6">
+  <h3 class="font-semibold text-surface-900 mb-6">Order Progress</h3>
+
+  <div class="relative">
+    <!-- Vertical line -->
+    <div class="absolute left-5 top-0 bottom-0 w-0.5 bg-surface-200"></div>
+
+    <div class="space-y-6">
+      @for (step of steps; track step.key; let i = $index) {
+        <div class="relative flex items-start gap-4">
+          <!-- Step circle -->
+          <div
+            class="relative z-10 w-10 h-10 rounded-full flex items-center justify-center text-lg transition-all duration-500"
+            [class.bg-brand-900]="isCompleted(i)"
+            [class.text-white]="isCompleted(i)"
+            [class.bg-surface-100]="!isCompleted(i)"
+            [class.text-surface-400]="!isCompleted(i)"
+            [class.ring-4]="isCurrent(i)"
+            [class.ring-brand-200]="isCurrent(i)"
+            [class.scale-110]="isCurrent(i)"
+          >
+            {{ step.icon }}
+          </div>
+
+          <!-- Step content -->
+          <div class="flex-1 pt-1.5">
+            <p
+              class="text-sm font-medium transition-colors"
+              [class.text-surface-900]="isCompleted(i)"
+              [class.text-surface-400]="!isCompleted(i)"
+            >
+              {{ step.label }}
+            </p>
+            @if (isCurrent(i)) {
+              <p class="text-xs text-brand-700 mt-0.5 animate-pulse">In progress</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

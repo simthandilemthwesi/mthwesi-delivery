@@ -1,0 +1,52 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Settings</h1>
+
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-surface-900">Profile</h2>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-surface-700 mb-1">Display Name</label>
+        <input type="text" [(ngModel)]="displayName" class="input" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-surface-700 mb-1">Phone Number</label>
+        <input type="tel" [(ngModel)]="phone" class="input" />
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-surface-900">Delivery Preferences</h2>
+    <div>
+      <label class="block text-sm font-medium text-surface-700 mb-1">Maximum delivery distance (km)</label>
+      <input type="range" [(ngModel)]="maxDistance" min="1" max="50" class="w-full" />
+      <p class="text-xs text-surface-500 mt-1">{{ maxDistance }} km</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-surface-200 p-6 space-y-4">
+    <h2 class="text-lg font-semibold text-surface-900">Notifications</h2>
+    <div class="space-y-3">
+      @for (opt of [{key: 'newJobs', label: 'New job alerts'}, {key: 'earnings', label: 'Earnings updates'}, {key: 'promo', label: 'Promotional offers'}]; track opt.key) {
+        <label class="flex items-center justify-between">
+          <span class="text-sm text-surface-700">{{ opt.label }}</span>
+          <input
+            type="checkbox"
+            [checked]="notifications[opt.key as keyof typeof notifications]"
+            (change)="notifications[opt.key as keyof typeof notifications] = !notifications[opt.key as keyof typeof notifications]"
+            class="toggle"
+          />
+        </label>
+      }
+    </div>
+  </div>
+
+  <button (click)="save()" [disabled]="saving()" class="btn-primary w-full flex items-center justify-center gap-2">
+    @if (saving()) {
+      <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+      Saving...
+    } @else {
+      Save Settings
+    }
+  </button>
+</div>

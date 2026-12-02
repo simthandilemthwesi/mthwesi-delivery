@@ -1,0 +1,114 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div>
+    <h1 class="text-2xl font-bold text-surface-900 capitalize">{{ type() || 'All' }} merchants</h1>
+    <p class="text-surface-500 text-sm mt-1">Find the best {{ type() || 'products' }} near you</p>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-4">
+    <div class="relative">
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search merchants..."
+        class="input pl-10"
+      />
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400">🔍</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        (click)="selectedCategory.set('')"
+        class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors"
+        [class.bg-brand-900]="selectedCategory() === ''"
+        [class.text-white]="selectedCategory() === ''"
+        [class.border-brand-900]="selectedCategory() === ''"
+        [class.border-surface-300]="selectedCategory() !== ''"
+        [class.text-surface-600]="selectedCategory() !== ''"
+      >
+        All
+      </button>
+      @for (cat of categories(); track cat) {
+        <button
+          (click)="selectedCategory.set(cat)"
+          class="px-3 py-1.5 text-xs font-medium rounded-full border transition-colors"
+          [class.bg-brand-900]="selectedCategory() === cat"
+          [class.text-white]="selectedCategory() === cat"
+          [class.border-brand-900]="selectedCategory() === cat"
+          [class.border-surface-300]="selectedCategory() !== cat"
+          [class.text-surface-600]="selectedCategory() !== cat"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <label class="text-xs text-surface-500">Sort by:</label>
+        <select
+          [ngModel]="sortBy()"
+          (ngModelChange)="sortBy.set($event)"
+          class="text-xs border border-surface-300 rounded-lg px-2 py-1.5"
+        >
+          <option value="rating">Rating</option>
+          <option value="delivery_fee">Delivery fee</option>
+          <option value="delivery_time">Delivery time</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1 bg-surface-100 rounded-lg p-1">
+        <button
+          (click)="viewMode.set('grid')"
+          class="p-1.5 rounded-md transition-colors"
+          [class.bg-white]="viewMode() === 'grid'"
+          [class.shadow-sm]="viewMode() === 'grid'"
+        >
+          ⊞
+        </button>
+        <button
+          (click)="viewMode.set('list')"
+          class="p-1.5 rounded-md transition-colors"
+          [class.bg-white]="viewMode() === 'list'"
+          [class.shadow-sm]="viewMode() === 'list'"
+        >
+          ☰
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  @if (loading()) {
+    <div class="flex items-center justify-center py-16">
+      <div class="w-10 h-10 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  } @else if (filteredMerchants().length === 0) {
+    <div class="text-center py-16">
+      <span class="text-4xl">🔍</span>
+      <h3 class="text-lg font-semibold text-surface-900 mt-4">No merchants found</h3>
+      <p class="text-sm text-surface-500 mt-1">Try adjusting your filters or search query</p>
+    </div>
+  } @else {
+    <div
+      class="grid gap-4"
+      [class.grid-cols-1]="viewMode() === 'list'"
+      [class.grid-cols-2]="viewMode() === 'grid'"
+      [class.md:grid-cols-3]="viewMode() === 'grid'"
+      [class.lg:grid-cols-4]="viewMode() === 'grid'"
+    >
+      @for (merchant of filteredMerchants(); track merchant.id) {
+        <app-merchant-card [merchant]="merchant" [viewMode]="viewMode()" />
+      }
+    </div>
+
+    <!-- Infinite scroll trigger -->
+    @if (filteredMerchants().length > 0) {
+      <div class="text-center py-8 text-sm text-surface-400">
+        Showing {{ filteredMerchants().length }} merchants
+      </div>
+    }
+  }
+</div>

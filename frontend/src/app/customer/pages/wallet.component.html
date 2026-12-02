@@ -1,0 +1,68 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-surface-900">Wallet</h1>
+
+  <!-- Balance Card -->
+  <div class="bg-gradient-to-br from-brand-900 to-brand-700 rounded-2xl p-6 text-white">
+    <p class="text-sm text-white/70">Available Balance</p>
+    <p class="text-4xl font-bold mt-1">R{{ balance() }}</p>
+    <button (click)="showTopupModal.set(true)" class="mt-4 px-6 py-2 bg-white text-brand-900 font-semibold rounded-xl hover:bg-white/90 transition-colors">
+      Top Up
+    </button>
+  </div>
+
+  <!-- Quick links -->
+  <div class="grid grid-cols-2 gap-4">
+    <a routerLink="/customer/vouchers" class="bg-white rounded-xl border border-surface-200 p-4 text-center hover:shadow-soft transition-all">
+      <span class="text-2xl">🎁</span>
+      <p class="text-sm font-medium text-surface-900 mt-2">Gift Vouchers</p>
+    </a>
+    <a routerLink="/customer/orders" class="bg-white rounded-xl border border-surface-200 p-4 text-center hover:shadow-soft transition-all">
+      <span class="text-2xl">📋</span>
+      <p class="text-sm font-medium text-surface-900 mt-2">Orders</p>
+    </a>
+  </div>
+
+  <!-- Top-up Modal -->
+  @if (showTopupModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40" (click)="showTopupModal.set(false)">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-sm space-y-4" (click)="$event.stopPropagation()">
+        <h3 class="text-lg font-semibold text-surface-900">Top Up Wallet</h3>
+        <input type="number" [(ngModel)]="topupAmount" placeholder="Enter amount" class="input" min="10" />
+        <div class="flex gap-3">
+          <button (click)="showTopupModal.set(false)" class="flex-1 px-4 py-2.5 border border-surface-300 rounded-xl text-sm font-medium text-surface-700">Cancel</button>
+          <button class="flex-1 btn-primary">Proceed to Payment</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Transactions -->
+  <div class="bg-white rounded-xl border border-surface-200 p-4 space-y-3">
+    <h2 class="text-lg font-semibold text-surface-900">Transaction History</h2>
+
+    @if (loading()) {
+      <div class="flex items-center justify-center py-8">
+        <div class="w-8 h-8 border-4 border-brand-900 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    } @else if (transactions().length === 0) {
+      <p class="text-sm text-surface-400 text-center py-8">No transactions yet</p>
+    } @else {
+      <div class="divide-y divide-surface-100">
+        @for (txn of transactions(); track txn.id) {
+          <div class="flex items-center justify-between py-3">
+            <div>
+              <p class="text-sm font-medium text-surface-900">{{ txn.description }}</p>
+              <p class="text-xs text-surface-400">{{ txn.createdAt?.toDate?.() | date:'medium' }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-semibold" [class.text-success-600]="txn.type === 'topup' || txn.type === 'refund'" [class.text-danger-600]="txn.type === 'payment'">
+                {{ txn.type === 'topup' || txn.type === 'refund' ? '+' : '-' }}R{{ Math.abs(txn.amount) }}
+              </p>
+              <span class="badge {{ getStatusClass(txn.status) }}">{{ txn.status }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
